@@ -50,10 +50,6 @@ jobs:
             qt6-declarative:x64-windows `
             libusb:x64-windows `
             openssl3:x64-windows `
-            libplist:x64-windows `
-            libusbmuxd:x64-windows `
-            libimobiledevice:x64-windows `
-            libirecovery:x64-windows `
             libzip:x64-windows `
             zlib:x64-windows `
             bzip2:x64-windows `
