@@ -28,13 +28,36 @@ jobs:
       - name: Setup MSVC
         uses: microsoft/setup-msbuild@v2
 
-      - name: Setup vcpkg
-        uses: lukka/run-vcpkg@v11
+      - name: Cache vcpkg
+        uses: actions/cache@v4
         with:
-          vcpkgDirectory: '${{ env.VCPKG_ROOT }}'
-          vcpkgTriplet: 'x64-windows'
-          vcpkgArguments: 'qt6-base qt6-declarative libusb openssl3 libplist libusbmuxd libimobiledevice libirecovery libzip zlib bzip2 lzma curl'
-          vcpkgVersion: '2024.01.15'
+          path: ${{ env.VCPKG_ROOT }}/installed
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
+          restore-keys: |
+            vcpkg-${{ runner.os }}-
+
+      - name: Setup vcpkg
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${{ env.VCPKG_ROOT }}/bootstrap-vcpkg.bat")) {
+            git clone https://github.com/microsoft/vcpkg.git "${{ env.VCPKG_ROOT }}"
+          }
+          cd "${{ env.VCPKG_ROOT }}"
+          .\bootstrap-vcpkg.bat
+          .\vcpkg.exe install `
+            qt6-base:x64-windows `
+            qt6-declarative:x64-windows `
+            libusb:x64-windows `
+            openssl3:x64-windows `
+            libplist:x64-windows `
+            libusbmuxd:x64-windows `
+            libimobiledevice:x64-windows `
+            libirecovery:x64-windows `
+            libzip:x64-windows `
+            zlib:x64-windows `
+            bzip2:x64-windows `
+            lzma:x64-windows `
+            curl:x64-windows
 
       - name: Configure CMake
         shell: pwsh
