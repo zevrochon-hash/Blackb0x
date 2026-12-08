@@ -1,0 +1,37 @@
+<RCC>
+    <qresource prefix="/icons">
+        <file>icons/atv-icon.png</file>
+        <file>icons/remote.png</file>
+    </qresource>
+    
+    <qresource prefix="/resources">
+        <file>resources/ssh.tar</file>
+        <file>resources/RamdiskBins.tar</file>
+        <file>resources/ATV-Cydia.tgz</file>
+        <file>resources/Debs.tar</file>
+        <file=resources/p0sixspwn.tgz</file>
+        <file>resources/tihmstar-untether.tar</file>
+        <file>resources/rtbuddyd.bin</file>
+        <file>resources/kodi.png</file>
+        <file>resources/nito.png</file>
+        <file>resources/joshtv.list</file>
+        <file>resources/pubkey.key</file>
+        <file>resources/xbmc.list</file>
+        <file>resources/blackb0x</file>
+        <file>resources/com.blackb0x.postinstall.plist</file>
+        <file>resources/com.openssh.sshd.plist</file>
+        <file>resources/setup.sh</file>
+        <file>resources/profile</file>
+        <file>resources/fstab.atv</file>
+    </qresource>
+    
+    <qresource prefix="/keys">
+        <file>keys/AppleTV2,1_10B329a.keys</file>
+        <file>keys/AppleTV3,1_10B329a.keys</file>
+        <file>keys/AppleTV3,2_10B329a.keys</file>
+    </qresource>
+    
+    <qresource prefix="/translations">
+        <file>translations/blackb0x_en.qm</file>
+    </qresource>
+</RCC>

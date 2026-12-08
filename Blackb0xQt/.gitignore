@@ -1,0 +1,74 @@
+# Build directories
+build/
+install/
+out/
+bin/
+obj/
+AppDir/
+AppImage/
+
+# Release output
+release/
+*.zip
+*.tar.gz
+*.AppImage
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+
+# Qt
+*.qbs
+*.pro.user
+*.pro.user.*
+*.qmake.stash
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+*.cmake
+CMakePresets.json
+
+# Compiled objects
+*.o
+*.obj
+*.lib
+*.dll
+*.exe
+*.exp
+*.pdb
+*.ilk
+*.so
+*.a
+*.dylib
+
+# vcpkg
+vcpkg/
+vcpkg_installed/
+
+# linuxdeploy
+linuxdeploy-*.AppImage
+
+# macOS
+.DS_Store
+*.app/
+
+# Logs
+*.log
+*.out
+
+# Coverage
+*.gcda
+*.gcno
+*.gcov
+coverage/
+
+# Clang
+compile_commands.json

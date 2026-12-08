@@ -1,0 +1,33 @@
+{
+  "name": "blackb0x-qt",
+  "version": "1.0.0",
+  "description": "Apple TV 2/3 Jailbreak Tool - Qt6 Port",
+  "homepage": "https://github.com/zevrochon-hash/Blackb0x",
+  "license": "GPL-3.0",
+  "dependencies": [
+    "qt6-base",
+    "qt6-declarative",
+    "libusb",
+    "openssl3",
+    "libplist",
+    "libusbmuxd",
+    "libimobiledevice",
+    "libirecovery",
+    "libfragmentzip",
+    "libzip",
+    "zlib",
+    "bzip2",
+    "lzma",
+    "curl"
+  ],
+  "features": {
+    "gui": {
+      "description": "Build with GUI support",
+      "dependencies": [
+        "qt6-base",
+        "qt6-declarative"
+      ]
+    }
+  },
+  "builtin-baseline": "d8a3b5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c"
+}

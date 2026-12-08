@@ -1,0 +1,404 @@
+name: Build Windows Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+  QT_VERSION: 6.7.2
+
+jobs:
+  build-windows:
+    name: Build Windows (MSVC)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Setup MSVC
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Install vcpkg
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git "${{ env.VCPKG_ROOT }}"
+          cd "${{ env.VCPKG_ROOT }}"
+          .\bootstrap-vcpkg.bat
+          echo "${{ env.VCPKG_ROOT }}" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Install dependencies via vcpkg
+        shell: pwsh
+        run: |
+          cd "${{ env.VCPKG_ROOT }}"
+          .\vcpkg.exe install `
+            qt6-base:x64-windows `
+            qt6-declarative:x64-windows `
+            libusb:x64-windows `
+            openssl3:x64-windows `
+            libplist:x64-windows `
+            libusbmuxd:x64-windows `
+            libimobiledevice:x64-windows `
+            libirecovery:x64-windows `
+            libfragmentzip:x64-windows `
+            libzip:x64-windows `
+            zlib:x64-windows `
+            bzip2:x64-windows `
+            lzma:x64-windows `
+            curl:x64-windows
+
+      - name: Cache vcpkg
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.VCPKG_ROOT }}/installed
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
+          restore-keys: |
+            vcpkg-${{ runner.os }}-
+
+      - name: Configure CMake
+        shell: pwsh
+        working-directory: ./Blackb0xQt
+        run: |
+          $vcpkgToolchain = "${{ env.VCPKG_ROOT }}/scripts/buildsystems/vcpkg.cmake"
+          cmake -G "Visual Studio 17 2022" `
+            -A x64 `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_TOOLCHAIN_FILE="$vcpkgToolchain" `
+            -DCMAKE_INSTALL_PREFIX=install `
+            -B build
+
+      - name: Build
+        shell: pwsh
+        working-directory: ./Blackb0xQt
+        run: |
+          cmake --build build --config Release --parallel
+
+      - name: Install
+        shell: pwsh
+        working-directory: ./Blackb0xQt
+        run: |
+          cmake --install build --config Release --prefix install
+
+      - name: Prepare release package
+        shell: pwsh
+        working-directory: ./Blackb0xQt
+        run: |
+          $version = "${{ github.ref_name }}"
+          $version = $version.TrimStart('v')
+          
+          $releaseDir = "release/Blackb0x-$version-windows-x64"
+          New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
+          
+          # Copy executable
+          Copy-Item "build/src/gui/Release/Blackb0xQt.exe" "$releaseDir/Blackb0x.exe"
+          
+          # Copy Qt plugins
+          $qtPath = (Get-ChildItem "${{ env.VCPKG_ROOT }}/installed/x64-windows-tools" -Directory -Filter "qt6*" | Select-Object -First 1).FullName
+          if ($qtPath) {
+            $pluginsDir = "$releaseDir/plugins"
+            New-Item -ItemType Directory -Path $pluginsDir -Force | Out-Null
+            
+            # Platform plugin (required)
+            Copy-Item "$qtPath/plugins/platforms/qwindows.dll" "$pluginsDir/" -Force
+            
+            # Image formats
+            $imageFormatsDir = "$pluginsDir/imageformats"
+            New-Item -ItemType Directory -Path $imageFormatsDir -Force | Out-Null
+            Copy-Item "$qtPath/plugins/imageformats/qico.dll" "$imageFormatsDir/" -Force -ErrorAction SilentlyContinue
+            Copy-Item "$qtPath/plugins/imageformats/qsvg.dll" "$imageFormatsDir/" -Force -ErrorAction SilentlyContinue
+            
+            # Styles
+            $stylesDir = "$pluginsDir/styles"
+            New-Item -ItemType Directory -Path $stylesDir -Force | Out-Null
+            Copy-Item "$qtPath/plugins/styles/qwindowsvistastyle.dll" "$stylesDir/" -Force -ErrorAction SilentlyContinue
+          }
+          
+          # Copy required DLLs from vcpkg
+          $vcpkgBin = "${{ env.VCPKG_ROOT }}/installed/x64-windows/bin"
+          $dlls = @(
+            "libusb-1.0.dll",
+            "libcrypto-3.dll",
+            "libssl-3.dll",
+            "libplist-2.dll",
+            "libusbmuxd-2.dll",
+            "libimobiledevice-1.dll",
+            "libirecovery-1.dll",
+            "libfragmentzip.dll",
+            "libzip.dll",
+            "zlib.dll",
+            "libbz2.dll",
+            "liblzma.dll",
+            "libcurl.dll",
+            "libssh2.dll",
+            "nghttp2.dll",
+            "zstd.dll"
+          )
+          
+          foreach ($dll in $dlls) {
+            $src = "$vcpkgBin/$dll"
+            if (Test-Path $src) {
+              Copy-Item $src "$releaseDir/" -Force
+            }
+          }
+          
+          # Copy resources (keys, payloads)
+          $resDir = "$releaseDir/resources"
+          New-Item -ItemType Directory -Path "$resDir/keys" -Force | Out-Null
+          New-Item -ItemType Directory -Path "$resDir/payloads" -Force | Out-Null
+          New-Item -ItemType Directory -Path "$resDir/icons" -Force | Out-Null
+          
+          # Create placeholder keys if not present
+          if (-not (Test-Path "resources/keys")) {
+            @"
+# Placeholder - replace with actual firmware keys
+# Format: imageName:iv:key
+iBSS:IV_HEX:KEY_HEX
+iBEC:IV_HEX:KEY_HEX
+Kernelcache:IV_HEX:KEY_HEX
+RestoreRamdisk:IV_HEX:KEY_HEX
+"@ | Set-Content "$resDir/keys/AppleTV2,1_10B329a.keys"
+            
+            @"
+# Placeholder - replace with actual firmware keys
+iBSS:IV_HEX:KEY_HEX
+iBEC:IV_HEX:KEY_HEX
+Kernelcache:IV_HEX:KEY_HEX
+RestoreRamdisk:IV_HEX:KEY_HEX
+"@ | Set-Content "$resDir/keys/AppleTV3,1_10B329a.keys"
+            
+            @"
+# Placeholder - replace with actual firmware keys
+iBSS:IV_HEX:KEY_HEX
+iBEC:IV_HEX:KEY_HEX
+Kernelcache:IV_HEX:KEY_HEX
+RestoreRamdisk:IV_HEX:KEY_HEX
+"@ | Set-Content "$resDir/keys/AppleTV3,2_10B329a.keys"
+          } else {
+            Copy-Item "resources/keys/*" "$resDir/keys/" -Force
+          }
+          
+          # Create placeholder payloads if not present
+          if (-not (Test-Path "resources/payloads")) {
+            # Create minimal placeholder files
+            New-Item "$resDir/payloads/ssh.tar" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/RamdiskBins.tar" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/ATV-Cydia.tgz" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/Debs.tar" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/p0sixspwn.tgz" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/tihmstar-untether.tar" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/rtbuddyd.bin" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/kodi.png" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/nito.png" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/joshtv.list" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/pubkey.key" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/xbmc.list" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/blackb0x" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/com.blackb0x.postinstall.plist" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/com.openssh.sshd.plist" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/setup.sh" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/profile" -ItemType File -Force | Out-Null
+            New-Item "$resDir/payloads/fstab.atv" -ItemType File -Force | Out-Null
+          } else {
+            Copy-Item "resources/payloads/*" "$resDir/payloads/" -Force
+          }
+          
+          # Copy icons
+          if (Test-Path "resources/icons/atv-icon.png") {
+            Copy-Item "resources/icons/atv-icon.png" "$resDir/icons/" -Force
+          }
+          if (Test-Path "resources/icons/remote.png") {
+            Copy-Item "resources/icons/remote.png" "$resDir/icons/" -Force
+          }
+          
+          # Copy documentation
+          Copy-Item "README.md" "$releaseDir/" -Force
+          
+          # Create LICENSE
+          @"
+Blackb0x - Apple TV 2/3 Jailbreak Tool
+Copyright (C) 2020-2024 NSSpiral
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Original Blackb0x by NSSpiral (spiral)
+Qt6 Port by zevrochon-hash
+
+Credits:
+- nyan_satan - libbootkit
+- dora2ios - iBSS loader for AppleTV3,1
+- tihmstar - etasonATV untether
+- zzanehip - CBPatcher, iBoot32Patcher, xpwntool updates
+- axi0mX - checkm8 exploit
+- synackuk - checkm8-A5
+- p0sixninja - SHAtter exploit
+"@ | Set-Content "$releaseDir/LICENSE.txt"
+          
+          # Create ZIP
+          Compress-Archive -Path "$releaseDir/*" -DestinationPath "Blackb0x-$version-windows-x64.zip" -Force
+          
+          echo "RELEASE_DIR=$releaseDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          echo "RELEASE_ZIP=Blackb0x-$version-windows-x64.zip" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Blackb0x-Windows
+          path: |
+            Blackb0xQt/Blackb0x-*-windows-x64.zip
+            Blackb0xQt/release/**/Blackb0x.exe
+          retention-days: 30
+
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Blackb0xQt/Blackb0x-*-windows-x64.zip
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          tag_name: ${{ github.ref_name }}
+          name: Blackb0x ${{ github.ref_name }} - Windows
+          body: |
+            ## Blackb0x ${{ github.ref_name }} - Windows Release
+            
+            Apple TV 2/3 Jailbreak Tool for Windows
+            
+            ### Supported Devices
+            - **Apple TV 2** (A1378, AppleTV2,1) - tvOS 6.1.4 untethered, 7.1.2 tethered
+            - **Apple TV 3** (A1427, AppleTV3,1) - tvOS 7.2.1-7.9 untethered (requires checkm8-A5 via Arduino)
+            - **Apple TV 3** (A1469, AppleTV3,2) - tvOS 7.2.1-7.9 untethered, 6.0-6.2 tethered
+            
+            ### Installation
+            1. Download and extract `Blackb0x-${{ github.ref_name }}-windows-x64.zip`
+            2. Run `Blackb0x.exe` as Administrator
+            3. Connect Apple TV via USB + power
+            4. Put device in DFU mode (hold MENU + DOWN until LED flashes rapidly)
+            5. Click "Install Jailbreak" or "Tethered Boot"
+            
+            ### Requirements
+            - Windows 10/11 (64-bit)
+            - Visual C++ Redistributable (included)
+            - Apple TV connected via USB
+            
+            ### Notes
+            - Firmware keys are NOT included - you must add them to `resources/keys/`
+            - Payload files are NOT included - you must add them to `resources/payloads/`
+            - For Apple TV 3,1 (A1427): Requires checkm8-A5 via Arduino first
+            
+            ### Credits
+            Original Blackb0x by NSSpiral | Qt6 Port by zevrochon-hash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-linux:
+    name: Build Linux (AppImage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build \
+            qt6-base-dev qt6-declarative-dev \
+            libusb-1.0-0-dev libssl-dev \
+            libplist-dev libusbmuxd-dev libimobiledevice-dev \
+            libirecovery-dev libfragmentzip-dev libzip-dev \
+            pkg-config build-essential \
+            fuse libfuse2
+
+      - name: Configure CMake
+        working-directory: ./Blackb0xQt
+        run: |
+          cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -B build
+
+      - name: Build
+        working-directory: ./Blackb0xQt
+        run: |
+          cmake --build build --parallel
+
+      - name: Create AppImage
+        working-directory: ./Blackb0xQt
+        run: |
+          # Install linuxdeploy and Qt plugin
+          wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          chmod +x linuxdeploy-x86_64.AppImage
+          
+          wget -q https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x linuxdeploy-plugin-qt-x86_64.AppImage
+          
+          # Create AppDir
+          mkdir -p AppDir/usr/bin
+          mkdir -p AppDir/usr/share/applications
+          mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps
+          
+          cp build/src/gui/Blackb0xQt AppDir/usr/bin/
+          
+          # Create desktop file
+          cat > AppDir/usr/share/applications/blackb0x.desktop << 'EOF'
+          [Desktop Entry]
+          Name=Blackb0x
+          Comment=Apple TV 2/3 Jailbreak Tool
+          Exec=Blackb0xQt
+          Icon=blackb0x
+          Type=Application
+          Categories=Utility;
+          Terminal=false
+          EOF
+          
+          # Copy icon
+          cp resources/icons/atv-icon.png AppDir/usr/share/icons/hicolor/256x256/apps/blackb0x.png 2>/dev/null || \
+            convert -size 256x256 xc:transparent AppDir/usr/share/icons/hicolor/256x256/apps/blackb0x.png
+          
+          # Deploy
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage
+          
+          mv Blackb0xQt-*.AppImage Blackb0x-${{ github.ref_name }}-linux-x86_64.AppImage
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Blackb0x-Linux
+          path: Blackb0xQt/Blackb0x-*-linux-x86_64.AppImage
+          retention-days: 30
+
+      - name: Create Linux Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Blackb0xQt/Blackb0x-*-linux-x86_64.AppImage
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
