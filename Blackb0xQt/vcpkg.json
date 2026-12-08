@@ -13,7 +13,6 @@
     "libusbmuxd",
     "libimobiledevice",
     "libirecovery",
-    "libfragmentzip",
     "libzip",
     "zlib",
     "bzip2",
