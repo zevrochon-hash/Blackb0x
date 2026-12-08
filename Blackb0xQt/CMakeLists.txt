@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.20)
-project(Blackb0xQt VERSION 1.0.0 LANGUAGES C CXX OBJCXX)
+if(APPLE)
+    project(Blackb0xQt VERSION 1.0.0 LANGUAGES C CXX OBJCXX)
+else()
+    project(Blackb0xQt VERSION 1.0.0 LANGUAGES C CXX)
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -48,10 +52,47 @@ elseif(APPLE)
 else()
     # Linux
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(GTK3 REQUIRED gtk+-3.0)
     pkg_check_modules(USB REQUIRED libusb-1.0)
-    set(PLATFORM_LIBS ${GTK3_LIBRARIES} ${USB_LIBRARIES} dl pthread)
+    # Try to find GTK3, but make it optional
+    pkg_check_modules(GTK3 QUIET gtk+-3.0)
+    if(GTK3_FOUND)
+        set(PLATFORM_LIBS ${GTK3_LIBRARIES} ${USB_LIBRARIES} dl pthread)
+    else()
+        message(WARNING "GTK3 not found, using Qt6 for GUI on Linux")
+        # Use Qt6 on Linux as well
+        set(PLATFORM_LIBS ${USB_LIBRARIES} dl pthread)
+    endif()
+    
+    # Find dependencies
+    find_package(OpenSSL REQUIRED)
+    find_package(ZLIB REQUIRED)
+    find_package(BZip2 REQUIRED)
+    # LZMA and CURL are optional on Linux
+    find_package(LZMA QUIET)
+    find_package(CURL QUIET)
+    
+    # Find libimobiledevice dependencies
+    pkg_check_modules(LIBIRECOVERY REQUIRED libirecovery-1.0)
+    pkg_check_modules(LIBIMOBILEDEVICE REQUIRED libimobiledevice-1.0)
+    pkg_check_modules(LIBPLIST REQUIRED libplist-2.0)
+    pkg_check_modules(LIBUSBMUXD REQUIRED libusbmuxd-2.0)
+    pkg_check_modules(LIBIMOBILEDEVICE_GLUE REQUIRED libimobiledevice-glue-1.0)
+    
+    # Add include directories from pkg-config
+    message(STATUS "LIBIMOBILEDEVICE_INCLUDE_DIRS: ${LIBIMOBILEDEVICE_INCLUDE_DIRS}")
+    include_directories(${LIBIRECOVERY_INCLUDE_DIRS})
+    include_directories(${LIBIMOBILEDEVICE_INCLUDE_DIRS})
+    include_directories(${LIBPLIST_INCLUDE_DIRS})
+    include_directories(${LIBUSBMUXD_INCLUDE_DIRS})
+    include_directories(${LIBIMOBILEDEVICE_GLUE_INCLUDE_DIRS})
 endif()
+
+# Add mobile device include directories globally for all targets
+include_directories(${LIBIRECOVERY_INCLUDE_DIRS})
+include_directories(/usr/include)
+include_directories(${LIBPLIST_INCLUDE_DIRS})
+include_directories(${LIBUSBMUXD_INCLUDE_DIRS})
+include_directories(${LIBIMOBILEDEVICE_GLUE_INCLUDE_DIRS})
 
 # Include directories
 include_directories(

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>DFUHelper</class>
+ <widget class="QDialog" name="DFUHelper">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>550</width>
+    <height>380</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Enter DFU Mode</string>
+  </property>
+  <property name="windowFlags">
+   <enum>Qt::Dialog|Qt::FramelessWindowHint|Qt::WindowStaysOnTopHint</enum>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">QDialog { background: transparent; } #container { background: #1e1e1e; border-radius: 16px; } QLabel { color: white; } QPushButton { background: #333; color: white; border: none; border-radius: 6px; padding: 10px 20px; font-size: 14px; } QPushButton:hover { background: #444; } QPushButton:pressed { background: #555; } QProgressBar { border: none; background: #333; border-radius: 4px; height: 8px; } QProgressBar::chunk { background: #2196F3; border-radius: 4px; }</string>
+  </property>
+  <layout class="QVBoxLayout" name="mainLayout">
+   <property name="contentsMargins">
+    <margins>
+     <left>0</left>
+     <top>0</top>
+     <right>0</right>
+     <bottom>0</bottom>
+    </margins>
+   </layout>
+   <item>
+    <widget class="QWidget" name="container">
+     <layout class="QVBoxLayout" name="containerLayout">
+      <property name="spacing">
+       <number>20</number>
+      </property>
+      <property name="contentsMargins">
+       <margins>
+        <left>30</left>
+        <top>30</top>
+        <right>30</right>
+        <bottom>30</bottom>
+       </margins>
+      </layout>
+      <item>
+       <widget class="QLabel" name="remoteImage">
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+        <property name="fixedSize">
+         <size>
+          <width>200</width>
+          <height>80</height>
+         </size>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="titleLabel">
+        <property name="text">
+         <string>Enter DFU Mode</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">font-size: 22px; font-weight: bold; color: white;</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="instructionsLabel">
+        <property name="text">
+         <string>To enter DFU mode:
+
+1. Connect Apple TV via USB
+2. Hold MENU + DOWN buttons
+3. Keep holding until LED flashes rapidly
+4. Release buttons</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">font-size: 14px; color: #ccc; line-height: 1.5;</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QProgressBar" name="progressBar">
+        <property name="visible">
+         <bool>false</bool>
+        </property>
+        <property name="range">
+         <size>
+          <width>0</width>
+          <height>0</height>
+         </size>
+        </property>
+        <property name="fixedHeight">
+         <number>6</number>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="cancelButton">
+        <property name="text">
+         <string>Cancel</string>
+        </property>
+        <property name="fixedWidth">
+         <number>120</number>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

@@ -8,6 +8,10 @@
 #include <libimobiledevice/lockdown.h>
 #include <libimobiledevice/afc.h>
 #include <libimobiledevice/diagnostics_relay.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
+#include <sys/types.h>
 
 // Static callback functions
 void DeviceManager::deviceEventCallback(const irecv_device_event_t* event, void* userData) {
@@ -200,7 +204,7 @@ irecv_client_t DeviceManager::getClient(uint64_t ecid) {
 }
 
 int DeviceManager::sendCommand(uint64_t ecid, const QString& command) {
-    irecv_client_t client = getClient(ecid);
+    irecv_client_t client = DeviceManager::getClient(ecid);
     if (!client) return -1;
     
     irecv_error_t err = irecv_send_command(client, command.toUtf8().constData());
@@ -217,7 +221,7 @@ int DeviceManager::runSHAtter(uint64_t ecid, std::function<void(int progress, co
     
     updateProgress(5, "Preparing buffer overflow");
     
-    irecv_client_t client = getClient(ecid);
+    irecv_client_t client = DeviceManager::getClient(ecid);
     if (!client) return 0;
     
     char data_one[0x40];
@@ -310,7 +314,7 @@ int DeviceManager::runCheckm8(uint64_t ecid, std::function<void(int progress, co
     
     updateProgress(5, "Configuring checkm8 exploit");
     
-    irecv_client_t client = getClient(ecid);
+    irecv_client_t client = DeviceManager::getClient(ecid);
     if (!client) return 0;
     
     const struct irecv_device_info* info = irecv_get_device_info(client);
@@ -453,7 +457,7 @@ int DeviceManager::runCheckm8(uint64_t ecid, std::function<void(int progress, co
 
 // Component sending functions
 int DeviceManager::sendiBSS(uint64_t ecid, const QString& path) {
-    irecv_client_t client = getClient(ecid);
+    irecv_client_t client = DeviceManager::getClient(ecid);
     if (!client) return -1;
     
     irecv_device_t device = nullptr;
@@ -476,7 +480,7 @@ int DeviceManager::sendiBSS(uint64_t ecid, const QString& path) {
 }
 
 int DeviceManager::sendiBSS_ATV32(uint64_t ecid, const QString& path) {
-    irecv_client_t client = getClient(ecid);
+    irecv_client_t client = DeviceManager::getClient(ecid);
     if (!client) return -1;
     
     int handle = open(path.toUtf8().constData(), O_RDONLY);
@@ -510,7 +514,7 @@ int DeviceManager::sendiBSS_ATV32(uint64_t ecid, const QString& path) {
 }
 
 int DeviceManager::sendiBSS_ATV31(uint64_t ecid, const QString& path) {
-    irecv_client_t client = getClient(ecid);
+    irecv_client_t client = DeviceManager::getClient(ecid);
     if (!client) return -1;
     
     FILE* iBSSfile = fopen(path.toUtf8().constData(), "rb");
@@ -536,7 +540,7 @@ int DeviceManager::sendiBSS_ATV31(uint64_t ecid, const QString& path) {
 }
 
 int DeviceManager::sendiBEC(uint64_t ecid, const QString& path) {
-    irecv_client_t client = getClient(ecid);
+    irecv_client_t client = DeviceManager::getClient(ecid);
     if (!client) return -1;
     
     irecv_error_t err = irecv_send_file(client, path.toUtf8().constData(), 1);
@@ -546,7 +550,7 @@ int DeviceManager::sendiBEC(uint64_t ecid, const QString& path) {
 }
 
 int DeviceManager::sendRamdisk(uint64_t ecid, const QString& path) {
-    irecv_client_t client = getClient(ecid);
+    irecv_client_t client = DeviceManager::getClient(ecid);
     if (!client) return -1;
     
     irecv_error_t err = irecv_send_file(client, path.toUtf8().constData(), 1);
@@ -562,7 +566,7 @@ int DeviceManager::sendRamdisk(uint64_t ecid, const QString& path) {
 }
 
 int DeviceManager::sendKernelCache(uint64_t ecid, const QString& path) {
-    irecv_client_t client = getClient(ecid);
+    irecv_client_t client = DeviceManager::getClient(ecid);
     if (!client) return -1;
     
     irecv_error_t err = irecv_send_file(client, path.toUtf8().constData(), 1);
@@ -578,7 +582,7 @@ int DeviceManager::sendKernelCache(uint64_t ecid, const QString& path) {
 }
 
 int DeviceManager::sendDeviceTree(uint64_t ecid, const QString& path) {
-    irecv_client_t client = getClient(ecid);
+    irecv_client_t client = DeviceManager::getClient(ecid);
     if (!client) return -1;
     
     irecv_error_t err = irecv_send_file(client, path.toUtf8().constData(), 1);

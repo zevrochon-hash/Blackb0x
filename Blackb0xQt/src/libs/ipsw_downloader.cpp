@@ -1,9 +1,12 @@
 #include "ipsw_downloader.h"
+#include "libfragmentzip/libfragmentzip.h"
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
 #include <QtCore/QStandardPaths>
 #include <QtCore/QDebug>
-#include <libfragmentzip/libfragmentzip.h>
+#include <QtCore/QThread>
+
+IPSWDownloader::DownloadWrapper* IPSWDownloader::s_currentWrapper = nullptr;
 
 IPSWDownloader::IPSWDownloader(QObject* parent) : QObject(parent) {
     // Initialize 5 download slots
@@ -68,20 +71,23 @@ QString IPSWDownloader::downloadComponent(const QString& componentPath) {
     QString outPath = QDir(m_ipswFolder).filePath(componentPath);
     QDir().mkpath(QFileInfo(outPath).absolutePath());
     
+    // Set current wrapper for static callback
+    s_currentWrapper = wrapper;
+    
     // Download component
     char* componentCStr = strdup(componentPath.toUtf8().constData());
     char* outPathCStr = strdup(outPath.toUtf8().constData());
     
     int result = fragmentzip_download_file(wrapper->ipsw, componentCStr, outPathCStr, 
-                                           [](unsigned int progress, void* userData) {
-                                               DownloadWrapper* w = static_cast<DownloadWrapper*>(userData);
-                                               if (w->progressCallback) {
-                                                   w->progressCallback(static_cast<int>(progress));
+                                           [](unsigned int progress) {
+                                               if (s_currentWrapper && s_currentWrapper->progressCallback) {
+                                                   s_currentWrapper->progressCallback(static_cast<int>(progress));
                                                }
-                                           }, wrapper);
+                                           });
     
     free(componentCStr);
     free(outPathCStr);
+    s_currentWrapper = nullptr;
     
     if (result != 0) {
         qDebug() << "Failed to download component:" << componentPath << "error:" << result;
@@ -106,9 +112,16 @@ int IPSWDownloader::getDownloadSlot(const QString& componentName) {
     return slot;
 }
 
-void IPSWDownloader::setProgressCallback(int slot, ProgressCallback callback) {
+void IPSWDownloader::setProgressCallback(int slot, std::function<void(int)> callback) {
     QMutexLocker locker(&m_mutex);
-    if (m_downloaders.contains(slot)) {
-        m_downloaders[slot]->progressCallback = std::move(callback);
+    auto it = m_downloaders.find(slot);
+    if (it != m_downloaders.end()) {
+        it->second->progressCallback = std::move(callback);
+    }
+}
+
+void IPSWDownloader::progressCallbackStatic(unsigned int progress) {
+    if (s_currentWrapper && s_currentWrapper->progressCallback) {
+        s_currentWrapper->progressCallback(static_cast<int>(progress));
     }
 }

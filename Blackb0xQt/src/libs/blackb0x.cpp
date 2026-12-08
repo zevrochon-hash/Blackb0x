@@ -1,5 +1,4 @@
 #include "blackb0x.h"
-#include "mainwindow.h"
 #include <QtCore/QThread>
 #include <QtCore/QTimer>
 #include <QtCore/QDebug>

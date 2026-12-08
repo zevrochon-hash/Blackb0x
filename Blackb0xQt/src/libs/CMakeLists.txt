@@ -30,9 +30,10 @@ add_library(libcbpatcher STATIC
     libcbpatcher/CBPatch.h
     libcbpatcher/CBPUtils.h
     libcbpatcher/mac_policy.h
-    libcbpatcher/CBPatcher.h
+    CBPatcher.h
+    CBPatch.h
 )
-target_include_directories(libcbpatcher PUBLIC libcbpatcher)
+target_include_directories(libcbpatcher PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} libcbpatcher)
 
 # libiboot32patcher - iBoot32 patcher
 add_library(libiboot32patcher STATIC
@@ -42,14 +43,14 @@ add_library(libiboot32patcher STATIC
     libiboot32patcher/finders.h
     libiboot32patcher/functions.h
     libiboot32patcher/patchers.h
-    libiboot32patcher/libiboot32patcher.h
+    libiboot32patcher.h
 )
-target_include_directories(libiboot32patcher PUBLIC libiboot32patcher)
+target_include_directories(libiboot32patcher PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} libiboot32patcher)
 
 # libxpwntool - xpwntool for decryption
 add_library(libxpwntool STATIC
     libxpwntool/xpwntool.c
-    libxpwntool/xpwntool.h
+    xpwntool.h
     libxpwntool/abstractfile.h
     libxpwntool/common.h
     libxpwntool/dmg.h
@@ -57,8 +58,11 @@ add_library(libxpwntool STATIC
     libxpwntool/dmglib.h
     libxpwntool/8900.h
 )
-target_include_directories(libxpwntool PUBLIC libxpwntool)
-target_link_libraries(libxpwntool PUBLIC OpenSSL::SSL OpenSSL::Crypto ZLIB::ZLIB BZip2::BZip2 LZMA::LZMA)
+target_include_directories(libxpwntool PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} libxpwntool)
+target_link_libraries(libxpwntool PUBLIC OpenSSL::SSL OpenSSL::Crypto ZLIB::ZLIB BZip2::BZip2)
+if(LZMA_FOUND)
+    target_link_libraries(libxpwntool PUBLIC LZMA::LZMA)
+endif()
 
 # Custom patcher library (from Patcher.mm logic)
 add_library(blackb0x_patcher STATIC
@@ -69,13 +73,27 @@ add_library(blackb0x_patcher STATIC
     ipsw_downloader.cpp
     ipsw_downloader.h
 )
-target_include_directories(blackb0x_patcher PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(blackb0x_patcher PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} libcbpatcher)
 target_link_libraries(blackb0x_patcher PUBLIC
     libiboot32patcher
     libcbpatcher
     libxpwntool
     OpenSSL::SSL OpenSSL::Crypto
     ZLIB::ZLIB
+    Qt6::Core
+    Qt6::Network
+    mobiledevice_includes
+)
+
+# Create an interface library for mobile device include directories
+add_library(mobiledevice_includes INTERFACE)
+target_include_directories(mobiledevice_includes INTERFACE
+    ${LIBIMOBILEDEVICE_INCLUDE_DIRS}
+    ${LIBIRECOVERY_INCLUDE_DIRS}
+    ${LIBPLIST_INCLUDE_DIRS}
+    ${LIBUSBMUXD_INCLUDE_DIRS}
+    ${LIBIMOBILEDEVICE_GLUE_INCLUDE_DIRS}
+    ${LIBUSB_INCLUDE_DIRS}
 )
 
 # Device manager library (from DeviceManager.m logic)
@@ -89,12 +107,18 @@ add_library(blackb0x_device STATIC
 )
 target_include_directories(blackb0x_device PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(blackb0x_device PUBLIC
-    libirecovery
-    libimobiledevice
-    libplist
-    libusbmuxd
+    mobiledevice_includes
+    ${CMAKE_THREAD_LIBS_INIT}
+    ${OPENSSL_SSL_LIBRARY} ${OPENSSL_CRYPTO_LIBRARY}
+    ${ZLIB_LIBRARIES}
+    ${BZIP2_LIBRARIES}
+    ${LIBUSB_1_LIBRARIES}
+    ${LIBPLIST_2_LIBRARIES}
+    ${LIBUSBMUXD_LIBRARIES}
+    ${LIBIMOBILEDEVICE_1_LIBRARIES}
+    ${LIBIRECOVERY_1_LIBRARIES}
     libbootkit
-    OpenSSL::SSL OpenSSL::Crypto
+    Qt6::Core
 )
 
 # Create a combined core library
@@ -105,6 +129,7 @@ add_library(blackb0x_core STATIC
 target_link_libraries(blackb0x_core PUBLIC
     blackb0x_patcher
     blackb0x_device
+    mobiledevice_includes
     Qt6::Core
     Qt6::Network
     Qt6::Concurrent

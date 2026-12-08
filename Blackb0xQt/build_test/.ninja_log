@@ -1,0 +1,17 @@
+# ninja log v6
+5	1132	1796713073273643434	src/gui/CMakeFiles/Blackb0xQt.dir/dfuhelper.cpp.o	1007c41ba99adc29
+2	1352	1796713073271792222	src/libs/CMakeFiles/blackb0x_patcher.dir/ipsw_downloader.cpp.o	f7b3a25d4f806504
+38	242	1796712792547243645	src/libs/liblibcbpatcher.a	53c3c063b88d6835
+3	2229	1796712386973917370	src/gui/CMakeFiles/Blackb0xQt.dir/main.cpp.o	132c33cc4a2f584d
+59	279	1796712792565630772	src/libs/liblibiboot32patcher.a	a536421c50be6316
+6	74	1796712792514920911	src/libs/CMakeFiles/blackb0x_device.dir/checkm8.cpp.o	7067383ad7d80c71
+4	67	1796712792512955919	src/libs/CMakeFiles/libxpwntool.dir/libxpwntool/xpwntool.c.o	fa6c062082851b2e
+3	59	1796712792512697251	src/libs/CMakeFiles/libiboot32patcher.dir/libiboot32patcher/libiboot32patcher.c.o	bf90e47ac6a8d7ba
+3	38	1796712792512472402	src/libs/CMakeFiles/libcbpatcher.dir/libcbpatcher/CBPatcher.c.o	87decf047bfcc382
+3	92	1796712792508963788	src/libs/CMakeFiles/libbootkit.dir/libbootkit/libbootkit.c.o	4344998cac8a20da
+92	280	1796712792598964293	src/libs/liblibbootkit.a	97d8e662b4cfe419
+7	37	1796712792516048684	src/libs/CMakeFiles/blackb0x_device.dir/shatter.cpp.o	47ab676673d73352
+2	192	1796714353380974845	build.ninja	a4cf7eb6c300053b
+67	283	1796712792574763269	src/libs/liblibxpwntool.a	a0293d9394474371
+2	203	1796714353380974845	build.ninja	a4cf7eb6c300053b
+4	1774	1796714570086098928	src/gui/CMakeFiles/Blackb0xQt.dir/deviceicon.cpp.o	b4a8a3a57c84a85d

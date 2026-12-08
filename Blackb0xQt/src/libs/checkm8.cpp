@@ -2,6 +2,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 // Payload from checkm8_payload.h (ARMv7)
 const unsigned char checkm8_payload_8947[] = {
     0x00, 0x40, 0xa0, 0xe3, 0xf0, 0x40, 0x2d, 0xe9, 0x44, 0x01, 0x9f, 0xe5,
@@ -93,6 +97,10 @@ int get_exploit_configuration(uint16_t cpid, checkm8_config_t* config) {
     }
 }
 
+#ifdef __cplusplus
+}
+#endif
+
 int get_payload_configuration(uint16_t cpid, const char* identifier, checkm8_config_t* config) {
     if (!config) return -1;
     
@@ -108,3 +116,7 @@ int get_payload_configuration(uint16_t cpid, const char* identifier, checkm8_con
             return -1;
     }
 }
+
+#ifdef __cplusplus
+}
+#endif

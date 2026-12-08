@@ -103,7 +103,7 @@ void DeviceIcon::updateDisplay() {
         }
         
         if (m_info.jailbroken) {
-            m_versionLabel->setText(m_info.versionLabel->text() + " ✓ Jailbroken");
+            m_versionLabel->setText(m_versionLabel->text() + " ✓ Jailbroken");
             if (m_info.jailbreakRunning) {
                 m_versionLabel->setText(m_versionLabel->text() + " (Active)");
             }

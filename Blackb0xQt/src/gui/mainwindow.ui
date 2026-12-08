@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>900</width>
+    <height>650</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Blackb0x - Apple TV 2/3 Jailbreak</string>
+  </property>
+  <widget class="QWidget" name="centralWidget">
+   <layout class="QVBoxLayout" name="mainLayout">
+    <item>
+     <widget class="QLabel" name="titleLabel">
+      <property name="text">
+       <string>Blackb0x</string>
+      </property>
+      <property name="alignment">
+       <set>Qt::AlignCenter</set>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font-size: 28px; font-weight: bold; color: #2196F3; margin-bottom: 10px;</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="subtitleLabel">
+      <property name="text">
+       <string>Apple TV 2/3 Jailbreak Tool</string>
+      </property>
+      <property name="alignment">
+       <set>Qt::AlignCenter</set>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font-size: 14px; color: #666; margin-bottom: 20px;</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="deviceLabel">
+      <property name="text">
+       <string>Select your Apple TV:</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font-size: 16px; font-weight: bold;</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QScrollArea" name="deviceScrollArea">
+      <property name="widgetResizable">
+       <bool>true</bool>
+      </property>
+      <property name="horizontalScrollBarPolicy">
+       <enum>Qt::ScrollBarAsNeeded</enum>
+      </property>
+      <property name="verticalScrollBarPolicy">
+       <enum>Qt::ScrollBarAlwaysOff</enum>
+      </property>
+      <property name="fixedHeight">
+       <number>200</number>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">QScrollArea { border: 1px solid #ddd; border-radius: 8px; background: #fafafa; }</string>
+      </property>
+      <widget class="QWidget" name="deviceContainer">
+       <layout class="QHBoxLayout" name="deviceLayout">
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+        <property name="spacing">
+         <number>20</number>
+        </property>
+        <property name="contentsMargins">
+         <margins>
+          <left>20</left>
+          <top>20</top>
+          <right>20</right>
+          <bottom>20</bottom>
+         </margins>
+        </property>
+       </layout>
+      </widget>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="statusLabel">
+      <property name="text">
+       <string>Please connect an Apple TV</string>
+      </property>
+      <property name="alignment">
+       <set>Qt::AlignCenter</set>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font-size: 14px; color: #333; padding: 10px;</string>
+      </property>
+      <property name="wordWrap">
+       <bool>true</bool>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="instructionLabel">
+      <property name="text">
+       <string>Connect your Apple TV via USB</string>
+      </property>
+      <property name="alignment">
+       <set>Qt::AlignCenter</set>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font-size: 12px; color: #888; padding: 5px;</string>
+      </property>
+      <property name="wordWrap">
+       <bool>true</bool>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QWidget" name="progressContainer">
+      <layout class="QVBoxLayout" name="progressLayout">
+       <property name="spacing">
+        <number>8</number>
+       </property>
+       <property name="contentsMargins">
+        <margins>
+         <left>0</left>
+         <top>10</top>
+         <right>0</right>
+         <bottom>0</bottom>
+        </margins>
+       </property>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <widget class="QWidget" name="buttonContainer">
+      <layout class="QHBoxLayout" name="buttonLayout">
+       <property name="spacing">
+        <number>15</number>
+       </property>
+       <property name="contentsMargins">
+        <margins>
+         <left>0</left>
+         <top>20</top>
+         <right>0</right>
+         <bottom>0</bottom>
+        </margins>
+       </property>
+       <item>
+        <spacer name="horizontalSpacer">
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>40</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+       <item>
+        <widget class="QPushButton" name="jailbreakButton">
+         <property name="text">
+          <string>Install Jailbreak</string>
+         </property>
+         <property name="minimumHeight">
+          <number>45</number>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">QPushButton { background: #2196F3; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; padding: 10px 30px; } QPushButton:hover { background: #1976D2; } QPushButton:pressed { background: #0D47A1; } QPushButton:disabled { background: #BDBDBD; }</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="tetheredBootButton">
+         <property name="text">
+          <string>Tethered Boot</string>
+         </property>
+         <property name="minimumHeight">
+          <number>45</number>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">QPushButton { background: #FF9800; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; padding: 10px 30px; } QPushButton:hover { background: #F57C00; } QPushButton:pressed { background: #E65100; } QPushButton:disabled { background: #BDBDBD; }</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <spacer name="horizontalSpacer_2">
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>40</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <spacer name="verticalSpacer">
+      <property name="orientation">
+       <enum>Qt::Vertical</enum>
+      </property>
+      <property name="sizeHint" stdset="0">
+       <size>
+        <width>20</width>
+        <height>40</height>
+       </size>
+      </property>
+     </spacer>
+    </item>
+    <item>
+     <widget class="QLabel" name="footerLabel">
+      <property name="text">
+       <string>Based on Blackb0x by NSSpiral | Exploits: SHAtter (A4), checkm8 (A5) | Untether: etasonATV, p0sixspwn</string>
+      </property>
+      <property name="alignment">
+       <set>Qt::AlignCenter</set>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">font-size: 10px; color: #999; margin-top: 10px;</string>
+      </property>
+      <property name="wordWrap">
+       <bool>true</bool>
+      </property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QMenuBar" name="menuBar">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>900</width>
+     <height>22</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QStatusBar" name="statusBar"/>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

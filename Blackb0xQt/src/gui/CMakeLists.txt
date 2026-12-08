@@ -15,6 +15,7 @@ qt_add_executable(Blackb0xQt
 
 target_link_libraries(Blackb0xQt PRIVATE
     blackb0x_core
+    mobiledevice_includes
     Qt6::Core
     Qt6::Gui
     Qt6::Widgets

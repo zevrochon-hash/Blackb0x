@@ -9,12 +9,11 @@
 #include <memory>
 #include <cstdint>
 
-// Forward declarations
-struct irecv_client;
-struct irecv_device;
-struct idevice_t;
-struct lockdownd_client;
-struct afc_client;
+// Use libirecovery and libimobiledevice types from system headers
+#include <libirecovery.h>
+#include <libimobiledevice/libimobiledevice.h>
+#include <libimobiledevice/lockdown.h>
+#include <libimobiledevice/afc.h>
 
 enum class DeviceMode {
     Unknown,
@@ -66,7 +65,7 @@ public:
     static int runCheckm8(uint64_t ecid, std::function<void(int progress, const QString& status)> progressCallback);
     
     // iRecovery functions
-    irecv_client* getClient(uint64_t ecid);
+    static irecv_client_t getClient(uint64_t ecid);
     int sendCommand(uint64_t ecid, const QString& command);
     
     // Component sending

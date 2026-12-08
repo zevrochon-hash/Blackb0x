@@ -6,9 +6,10 @@
 #include <QtCore/QStandardPaths>
 #include <QtCore/QProcess>
 #include <QtCore/QDebug>
+#include <QtCore/QThread>
 #include <libiboot32patcher.h>
-#include <libcbpatcher.h>
-#include <libxpwntool.h>
+#include <CBPatcher.h>
+#include <xpwntool.h>
 
 Patcher::Patcher(QObject* parent) : QObject(parent) {
     m_ipswDownloader = std::make_unique<IPSWDownloader>();
@@ -91,29 +92,40 @@ int Patcher::patchiBSS(const QString& path) {
     
     // Decrypt
     emit patchingProgress("iBSS", 10);
-    int ret = decrypt(path.toUtf8().constData(), decrypted.toUtf8().constData(),
-                      key("iBSS").toUtf8().constData(), iv("iBSS").toUtf8().constData(),
-                      "FALSE", nullptr);
+    char* input_c = strdup(path.toUtf8().constData());
+    char* decrypted_c = strdup(decrypted.toUtf8().constData());
+    char* output_c = strdup(output.toUtf8().constData());
+    char* key_c = strdup(key("iBSS").toUtf8().constData());
+    char* iv_c = strdup(iv("iBSS").toUtf8().constData());
+    
+    int ret = decrypt(input_c, decrypted_c, key_c, iv_c, "FALSE", nullptr);
+    free(input_c);
     if (ret != 0) {
+        free(decrypted_c); free(output_c); free(key_c); free(iv_c);
         emit errorOccurred("Failed to decrypt iBSS");
         return -1;
     }
     
     // Patch
     emit patchingProgress("iBSS", 50);
-    ret = iBootPatcher(decrypted.toUtf8().constData(), patched.toUtf8().constData(),
-                       nullptr, "TRUE", "FALSE", "FALSE", "FALSE");
+    char* decrypted_c2 = strdup(decrypted.toUtf8().constData());
+    char* patched_c = strdup(patched.toUtf8().constData());
+    ret = iBootPatcher(decrypted_c2, patched_c, nullptr, "TRUE", "FALSE", "FALSE", "FALSE");
+    free(decrypted_c2);
     if (ret != 0) {
+        free(patched_c); free(output_c); free(key_c); free(iv_c);
         emit errorOccurred("Failed to patch iBSS");
         return -1;
     }
     
     // Re-encrypt
     emit patchingProgress("iBSS", 90);
-    ret = decrypt(patched.toUtf8().constData(), output.toUtf8().constData(),
-                  key("iBSS").toUtf8().constData(), iv("iBSS").toUtf8().constData(),
-                  "FALSE", path.toUtf8().constData());
+    char* patched_c2 = strdup(patched.toUtf8().constData());
+    char* path_c = strdup(path.toUtf8().constData());
+    ret = decrypt(patched_c2, output_c, key_c, iv_c, "FALSE", path_c);
+    free(patched_c2); free(path_c); free(key_c); free(iv_c);
     if (ret != 0) {
+        free(output_c);
         emit errorOccurred("Failed to re-encrypt iBSS");
         return -1;
     }
@@ -151,10 +163,20 @@ int Patcher::patchiBEC(const QString& path, const QString& flags, bool ticket) {
     
     // Decrypt
     emit patchingProgress("iBEC", 10);
-    int ret = decrypt(path.toUtf8().constData(), decrypted.toUtf8().constData(),
-                      key("iBEC").toUtf8().constData(), iv("iBEC").toUtf8().constData(),
-                      "FALSE", nullptr);
+    char* input_c = strdup(path.toUtf8().constData());
+    char* decrypted_c = strdup(decrypted.toUtf8().constData());
+    char* patched_c = strdup(patched.toUtf8().constData());
+    char* preboot_c = strdup(preboot.toUtf8().constData());
+    char* downgrade_c = strdup(downgrade.toUtf8().constData());
+    char* output_c = strdup(output.toUtf8().constData());
+    char* key_c = strdup(key("iBEC").toUtf8().constData());
+    char* iv_c = strdup(iv("iBEC").toUtf8().constData());
+    char* path_c = strdup(path.toUtf8().constData());
+    
+    int ret = decrypt(input_c, decrypted_c, key_c, iv_c, "FALSE", nullptr);
+    free(input_c);
     if (ret != 0) {
+        free(decrypted_c); free(patched_c); free(preboot_c); free(downgrade_c); free(output_c); free(key_c); free(iv_c); free(path_c);
         emit errorOccurred("Failed to decrypt iBEC");
         return -1;
     }
@@ -165,36 +187,43 @@ int Patcher::patchiBEC(const QString& path, const QString& flags, bool ticket) {
     
     // Patch for downgrade (ramdisk)
     emit patchingProgress("iBEC", 30);
-    ret = iBootPatcher(decrypted.toUtf8().constData(), patched.toUtf8().constData(),
-                       args1, "TRUE", "FALSE", t, "TRUE");
+    char* decrypted_c2 = strdup(decrypted.toUtf8().constData());
+    char* patched_c2 = strdup(patched.toUtf8().constData());
+    int ret = iBootPatcher(decrypted_c2, patched_c2, args1, "TRUE", "FALSE", "TRUE", "TRUE");
+    free(decrypted_c2);
     if (ret != 0) {
+        free(patched_c2); free(preboot_c); free(downgrade_c); free(output_c); free(key_c); free(iv_c); free(path_c);
         emit errorOccurred("Failed to patch iBEC (downgrade)");
         return -1;
     }
     
     // Patch for boot
     emit patchingProgress("iBEC", 60);
-    ret = iBootPatcher(decrypted.toUtf8().constData(), preboot.toUtf8().constData(),
-                       args2, "TRUE", "FALSE", t, "TRUE");
+    char* preboot_c2 = strdup(preboot.toUtf8().constData());
+    ret = iBootPatcher(decrypted_c, preboot_c2, args2, "TRUE", "FALSE", "TRUE", "TRUE");
+    free(preboot_c2);
     if (ret != 0) {
+        free(preboot_c); free(downgrade_c); free(output_c); free(key_c); free(iv_c); free(path_c);
         emit errorOccurred("Failed to patch iBEC (boot)");
         return -1;
     }
     
     // Re-encrypt both
     emit patchingProgress("iBEC", 80);
-    ret = decrypt(patched.toUtf8().constData(), downgrade.toUtf8().constData(),
-                  key("iBEC").toUtf8().constData(), iv("iBEC").toUtf8().constData(),
-                  "FALSE", path.toUtf8().constData());
+    char* patched_c2 = strdup(patched.toUtf8().constData());
+    ret = decrypt(patched_c2, downgrade_c, key_c, iv_c, "FALSE", path_c);
+    free(patched_c2);
     if (ret != 0) {
+        free(preboot_c); free(downgrade_c); free(output_c); free(key_c); free(iv_c); free(path_c);
         emit errorOccurred("Failed to re-encrypt iBEC (downgrade)");
         return -1;
     }
     
-    ret = decrypt(preboot.toUtf8().constData(), output.toUtf8().constData(),
-                  key("iBEC").toUtf8().constData(), iv("iBEC").toUtf8().constData(),
-                  "FALSE", path.toUtf8().constData());
+    char* preboot_c3 = strdup(preboot.toUtf8().constData());
+    ret = decrypt(preboot_c, output_c, key_c, iv_c, "FALSE", path_c);
+    free(preboot_c3);
     if (ret != 0) {
+        free(preboot_c); free(downgrade_c); free(output_c); free(key_c); free(iv_c); free(path_c);
         emit errorOccurred("Failed to re-encrypt iBEC (boot)");
         return -1;
     }
@@ -212,6 +241,7 @@ int Patcher::patchiBEC(const QString& path, const QString& flags, bool ticket) {
     emit patchingProgress("iBEC", 100);
     checkPatchingComplete();
     
+    free(decrypted_c); free(patched_c); free(preboot_c); free(downgrade_c); free(output_c); free(key_c); free(iv_c); free(path_c);
     return 1;
 }
 
@@ -232,28 +262,39 @@ int Patcher::patchKernel(const QString& path) {
     
     // Decrypt
     emit patchingProgress("KernelCache", 10);
-    int ret = decrypt(path.toUtf8().constData(), decrypted.toUtf8().constData(),
-                      key("Kernelcache").toUtf8().constData(), iv("Kernelcache").toUtf8().constData(),
-                      "FALSE", nullptr);
+    char* input_c = strdup(path.toUtf8().constData());
+    char* decrypted_c = strdup(decrypted.toUtf8().constData());
+    char* output_c = strdup(output.toUtf8().constData());
+    char* key_c = strdup(key("Kernelcache").toUtf8().constData());
+    char* iv_c = strdup(iv("Kernelcache").toUtf8().constData());
+    
+    int ret = decrypt(input_c, decrypted_c, key_c, iv_c, "FALSE", nullptr);
+    free(input_c);
     if (ret != 0) {
+        free(decrypted_c); free(output_c); free(key_c); free(iv_c);
         emit errorOccurred("Failed to decrypt kernelcache");
         return -1;
     }
     
     // Patch kernel
     emit patchingProgress("KernelCache", 50);
-    ret = patch_kernel(decrypted.toUtf8().constData(), patched.toUtf8().constData(),
-                       internalFirmware.toUtf8().constData());
+    char* decrypted_c2 = strdup(decrypted.toUtf8().constData());
+    char* patched_c = strdup(patched.toUtf8().constData());
+    char* firmware_c = strdup(internalFirmware.toUtf8().constData());
+    int ret = patch_kernel(decrypted_c2, patched_c, firmware_c);
+    free(decrypted_c2); free(firmware_c);
     if (ret != 0) {
+        free(patched_c);
         emit errorOccurred("Failed to patch kernelcache");
         return -1;
     }
     
     // Re-encrypt
     emit patchingProgress("KernelCache", 90);
-    ret = decrypt(patched.toUtf8().constData(), output.toUtf8().constData(),
-                  key("Kernelcache").toUtf8().constData(), iv("Kernelcache").toUtf8().constData(),
-                  "FALSE", path.toUtf8().constData());
+    char* patched_c2 = strdup(patched.toUtf8().constData());
+    char* path_c = strdup(path.toUtf8().constData());
+    ret = decrypt(patched_c2, output_c, key_c, iv_c, "FALSE", path_c);
+    free(patched_c2); free(path_c); free(key_c); free(iv_c);
     if (ret != 0) {
         emit errorOccurred("Failed to re-encrypt kernelcache");
         return -1;
@@ -280,10 +321,15 @@ int Patcher::patchRamdisk(const QString& path, bool ssh) {
     
     // Decrypt
     emit patchingProgress("Ramdisk", 5);
-    int ret = decrypt(path.toUtf8().constData(), decryptedDMG.toUtf8().constData(),
-                      key("RestoreRamdisk").toUtf8().constData(), iv("RestoreRamdisk").toUtf8().constData(),
-                      "FALSE", nullptr);
+    char* input_c = strdup(path.toUtf8().constData());
+    char* decrypted_c = strdup(decryptedDMG.toUtf8().constData());
+    char* key_c = strdup(key("RestoreRamdisk").toUtf8().constData());
+    char* iv_c = strdup(iv("RestoreRamdisk").toUtf8().constData());
+    
+    int ret = decrypt(input_c, decrypted_c, key_c, iv_c, "FALSE", nullptr);
+    free(input_c);
     if (ret != 0) {
+        free(decrypted_c); free(key_c); free(iv_c);
         emit errorOccurred("Failed to decrypt ramdisk");
         return -1;
     }
@@ -394,9 +440,14 @@ int Patcher::patchRamdisk(const QString& path, bool ssh) {
     
     // Re-encrypt
     emit patchingProgress("Ramdisk", 90);
-    ret = decrypt(decryptedDMG.toUtf8().constData(), patchedDMG.toUtf8().constData(),
-                  key("RestoreRamdisk").toUtf8().constData(), iv("RestoreRamdisk").toUtf8().constData(),
-                  "FALSE", path.toUtf8().constData());
+    char* decrypted_c = strdup(decryptedDMG.toUtf8().constData());
+    char* patched_c = strdup(patchedDMG.toUtf8().constData());
+    char* key_c = strdup(key("RestoreRamdisk").toUtf8().constData());
+    char* iv_c = strdup(iv("RestoreRamdisk").toUtf8().constData());
+    char* path_c = strdup(path.toUtf8().constData());
+    
+    int ret = decrypt(decrypted_c, patched_c, key_c, iv_c, "FALSE", path_c);
+    free(decrypted_c); free(patched_c); free(key_c); free(iv_c); free(path_c);
     if (ret != 0) {
         emit errorOccurred("Failed to re-encrypt ramdisk");
         return -1;

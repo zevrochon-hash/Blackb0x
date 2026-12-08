@@ -8,8 +8,8 @@
 #include <functional>
 #include <memory>
 
-// Forward declaration for fragmentzip
-struct fragmentzip_t;
+// Include libfragmentzip header for fragmentzip_t and fragmentzip_close
+#include "libfragmentzip/libfragmentzip.h"
 
 class IPSWDownloader : public QObject {
     Q_OBJECT
@@ -29,7 +29,7 @@ public:
     
     // Set progress callback for a slot
     using ProgressCallback = std::function<void(int progress)>;
-    void setProgressCallback(int slot, ProgressCallback callback);
+    void setProgressCallback(int slot, std::function<void(int)> callback);
     
     // Get the folder where IPSW components are extracted
     QString ipswFolder() const { return m_ipswFolder; }
@@ -44,7 +44,7 @@ private:
         fragmentzip_t* ipsw = nullptr;
         QString componentURL;
         int downloaderNo = 0;
-        ProgressCallback progressCallback;
+        std::function<void(int)> progressCallback;
         
         ~DownloadWrapper() {
             if (ipsw) {
@@ -53,11 +53,15 @@ private:
         }
     };
     
-    static void progressCallbackStatic(unsigned int progress, void* userData);
-    
-    QMap<int, std::unique_ptr<DownloadWrapper>> m_downloaders;
+    // Use std::map instead of QMap to support unique_ptr
+    std::map<int, std::unique_ptr<DownloadWrapper>> m_downloaders;
     QString m_ipswURL;
     QString m_ipswFolder;
     QMutex m_mutex;
     int m_nextSlot = 1;
+    
+    // Current wrapper for static callback
+    static DownloadWrapper* s_currentWrapper;
+    
+    static void progressCallbackStatic(unsigned int progress);
 };
