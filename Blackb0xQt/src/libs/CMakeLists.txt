@@ -58,7 +58,7 @@ add_library(libxpwntool STATIC
     libxpwntool/8900.h
 )
 target_include_directories(libxpwntool PUBLIC libxpwntool)
-target_link_libraries(libxpwntool PUBLIC ${OPENSSL_LIBRARIES} ${LIBZ_LIBRARIES} ${LIBBZ2_LIBRARIES} ${LIBLZMA_LIBRARIES})
+target_link_libraries(libxpwntool PUBLIC OpenSSL::SSL OpenSSL::Crypto ZLIB::ZLIB BZip2::BZip2 LZMA::LZMA)
 
 # Custom patcher library (from Patcher.mm logic)
 add_library(blackb0x_patcher STATIC
@@ -74,8 +74,8 @@ target_link_libraries(blackb0x_patcher PUBLIC
     libiboot32patcher
     libcbpatcher
     libxpwntool
-    ${OPENSSL_LIBRARIES}
-    ${LIBZ_LIBRARIES}
+    OpenSSL::SSL OpenSSL::Crypto
+    ZLIB::ZLIB
 )
 
 # Device manager library (from DeviceManager.m logic)
@@ -94,7 +94,7 @@ target_link_libraries(blackb0x_device PUBLIC
     libplist
     libusbmuxd
     libbootkit
-    ${OPENSSL_LIBRARIES}
+    OpenSSL::SSL OpenSSL::Crypto
 )
 
 # Create a combined core library

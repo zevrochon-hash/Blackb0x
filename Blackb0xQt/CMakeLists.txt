@@ -16,8 +16,20 @@ endif()
 # Qt6 configuration
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network Concurrent)
 
-# Platform-specific settings
+# vcpkg dependencies (Windows)
 if(WIN32)
+    find_package(libusb REQUIRED)
+    find_package(OpenSSL REQUIRED)
+    find_package(libplist REQUIRED)
+    find_package(libusbmuxd REQUIRED)
+    find_package(libimobiledevice REQUIRED)
+    find_package(libirecovery REQUIRED)
+    find_package(libzip REQUIRED)
+    find_package(zlib REQUIRED)
+    find_package(bzip2 REQUIRED)
+    find_package(lzma REQUIRED)
+    find_package(curl REQUIRED)
+
     add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DWIN32_LEAN_AND_MEAN -DNOMINMAX")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DWIN32_LEAN_AND_MEAN -DNOMINMAX")
