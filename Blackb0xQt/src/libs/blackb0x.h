@@ -88,4 +88,8 @@ public:
     void downloadAndInstall(const QString& buildID);
     void downloadAndBoot(const QString& buildID);
     void componentsReady(const QStringList& components);
+
+    DeviceInfo getSelectedDeviceInfo();
+    static QString deviceModelToString(DeviceModel model);
+    void parseManifestAndDownload(const QString& manifestPath, const QString& deviceModel, const QString& buildID);
 };

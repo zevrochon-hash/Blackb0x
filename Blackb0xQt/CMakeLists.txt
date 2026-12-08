@@ -9,6 +9,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# Qt meta-object / resource generation
+set(CMAKE_AUTOMOC ON)
+
 # Policy settings
 cmake_policy(SET CMP0077 NEW)  # option() honors normal variables
 
@@ -22,21 +25,31 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network Concurrent)
 
 # vcpkg dependencies (Windows)
 if(WIN32)
-    find_package(libusb REQUIRED)
     find_package(OpenSSL REQUIRED)
-    find_package(libplist REQUIRED)
-    find_package(libusbmuxd REQUIRED)
-    find_package(libimobiledevice REQUIRED)
-    find_package(libirecovery REQUIRED)
-    find_package(libzip REQUIRED)
-    find_package(zlib REQUIRED)
-    find_package(bzip2 REQUIRED)
-    find_package(lzma REQUIRED)
-    find_package(curl REQUIRED)
+    find_package(ZLIB REQUIRED)
+    find_package(BZip2 REQUIRED)
+    find_package(PNG REQUIRED)
+    find_package(CURL CONFIG REQUIRED)
+    find_package(unofficial-libplist CONFIG REQUIRED)
+    find_package(unofficial-libusbmuxd CONFIG REQUIRED)
+    find_package(unofficial-libimobiledevice CONFIG REQUIRED)
+    find_package(unofficial-libirecovery CONFIG REQUIRED)
+    find_package(libusb CONFIG QUIET)
+    if(NOT TARGET libusb::libusb AND NOT LIBUSB_LIBRARY)
+        find_path(LIBUSB_INCLUDE_DIR NAMES libusb.h PATH_SUFFIXES libusb-1.0)
+        find_library(LIBUSB_LIBRARY NAMES libusb-1.0 libusb)
+    endif()
+    if(NOT TARGET libusb::libusb AND NOT LIBUSB_LIBRARY)
+        message(FATAL_ERROR "libusb was not found")
+    endif()
 
-    add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+    add_compile_definitions(WIN32 _WINDOWS WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DWIN32_LEAN_AND_MEAN -DNOMINMAX")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DWIN32_LEAN_AND_MEAN -DNOMINMAX")
+
+    # POSIX shims for the C libraries (MSVC / clang-cl)
+    include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src/libs/compat/msvc)
+    add_compile_options("/FI${CMAKE_CURRENT_SOURCE_DIR}/src/libs/compat/msvc/msvc_compat.h")
     
     # Windows subsystem (GUI app)
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup")
@@ -67,9 +80,8 @@ else()
     find_package(OpenSSL REQUIRED)
     find_package(ZLIB REQUIRED)
     find_package(BZip2 REQUIRED)
-    # LZMA and CURL are optional on Linux
-    find_package(LZMA QUIET)
-    find_package(CURL QUIET)
+    find_package(PNG REQUIRED)
+    find_package(CURL REQUIRED)
     
     # Find libimobiledevice dependencies
     pkg_check_modules(LIBIRECOVERY REQUIRED libirecovery-1.0)

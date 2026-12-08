@@ -24,7 +24,7 @@ target_link_libraries(Blackb0xQt PRIVATE
 )
 
 # Resources
-qt_add_resources(Blackb0xQt "resources.qrc")
+qt_add_resources(Blackb0xQt "${CMAKE_SOURCE_DIR}/resources.qrc")
 
 # Set application properties
 set_target_properties(Blackb0xQt PROPERTIES

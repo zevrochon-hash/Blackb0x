@@ -1,5 +1,6 @@
 #include "patcher.h"
 #include "ipsw.h"
+#include "ipsw_downloader.h"
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
@@ -7,6 +8,7 @@
 #include <QtCore/QProcess>
 #include <QtCore/QDebug>
 #include <QtCore/QThread>
+#include <QtCore/QCoreApplication>
 #include <libiboot32patcher.h>
 #include <CBPatcher.h>
 #include <xpwntool.h>
@@ -189,7 +191,7 @@ int Patcher::patchiBEC(const QString& path, const QString& flags, bool ticket) {
     emit patchingProgress("iBEC", 30);
     char* decrypted_c2 = strdup(decrypted.toUtf8().constData());
     char* patched_c2 = strdup(patched.toUtf8().constData());
-    int ret = iBootPatcher(decrypted_c2, patched_c2, args1, "TRUE", "FALSE", "TRUE", "TRUE");
+    ret = iBootPatcher(decrypted_c2, patched_c2, args1, "TRUE", "FALSE", "TRUE", "TRUE");
     free(decrypted_c2);
     if (ret != 0) {
         free(patched_c2); free(preboot_c); free(downgrade_c); free(output_c); free(key_c); free(iv_c); free(path_c);
@@ -210,7 +212,7 @@ int Patcher::patchiBEC(const QString& path, const QString& flags, bool ticket) {
     
     // Re-encrypt both
     emit patchingProgress("iBEC", 80);
-    char* patched_c2 = strdup(patched.toUtf8().constData());
+    patched_c2 = strdup(patched.toUtf8().constData());
     ret = decrypt(patched_c2, downgrade_c, key_c, iv_c, "FALSE", path_c);
     free(patched_c2);
     if (ret != 0) {
@@ -281,7 +283,7 @@ int Patcher::patchKernel(const QString& path) {
     char* decrypted_c2 = strdup(decrypted.toUtf8().constData());
     char* patched_c = strdup(patched.toUtf8().constData());
     char* firmware_c = strdup(internalFirmware.toUtf8().constData());
-    int ret = patch_kernel(decrypted_c2, patched_c, firmware_c);
+    ret = patch_kernel(decrypted_c2, patched_c, firmware_c);
     free(decrypted_c2); free(firmware_c);
     if (ret != 0) {
         free(patched_c);
@@ -440,14 +442,14 @@ int Patcher::patchRamdisk(const QString& path, bool ssh) {
     
     // Re-encrypt
     emit patchingProgress("Ramdisk", 90);
-    char* decrypted_c = strdup(decryptedDMG.toUtf8().constData());
-    char* patched_c = strdup(patchedDMG.toUtf8().constData());
-    char* key_c = strdup(key("RestoreRamdisk").toUtf8().constData());
-    char* iv_c = strdup(iv("RestoreRamdisk").toUtf8().constData());
+    char* decrypted_c2 = strdup(decryptedDMG.toUtf8().constData());
+    char* patched_c2 = strdup(patchedDMG.toUtf8().constData());
+    char* key_c2 = strdup(key("RestoreRamdisk").toUtf8().constData());
+    char* iv_c2 = strdup(iv("RestoreRamdisk").toUtf8().constData());
     char* path_c = strdup(path.toUtf8().constData());
     
-    int ret = decrypt(decrypted_c, patched_c, key_c, iv_c, "FALSE", path_c);
-    free(decrypted_c); free(patched_c); free(key_c); free(iv_c); free(path_c);
+    ret = decrypt(decrypted_c2, patched_c2, key_c2, iv_c2, "FALSE", path_c);
+    free(decrypted_c2); free(patched_c2); free(key_c2); free(iv_c2); free(path_c);
     if (ret != 0) {
         emit errorOccurred("Failed to re-encrypt ramdisk");
         return -1;

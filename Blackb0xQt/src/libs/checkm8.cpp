@@ -97,10 +97,6 @@ int get_exploit_configuration(uint16_t cpid, checkm8_config_t* config) {
     }
 }
 
-#ifdef __cplusplus
-}
-#endif
-
 int get_payload_configuration(uint16_t cpid, const char* identifier, checkm8_config_t* config) {
     if (!config) return -1;
     

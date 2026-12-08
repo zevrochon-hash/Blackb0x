@@ -5,17 +5,18 @@
   "homepage": "https://github.com/zevrochon-hash/Blackb0x",
   "license": "GPL-3.0",
   "dependencies": [
-    "qt6-base",
-    "qt6-declarative"
+    "qtbase",
+    "openssl",
+    "zlib",
+    "bzip2",
+    "libpng",
+    "curl",
+    "libusb",
+    "libplist",
+    "libusbmuxd",
+    "libimobiledevice-glue",
+    "libimobiledevice",
+    "libirecovery"
   ],
-  "features": {
-    "gui": {
-      "description": "Build with GUI support",
-      "dependencies": [
-        "qt6-base",
-        "qt6-declarative"
-      ]
-    }
-  },
-  "builtin-baseline": "d8a3b5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c"
+  "builtin-baseline": "c424a39c3297a88fd83c6c797fcc3be932afed2a"
 }

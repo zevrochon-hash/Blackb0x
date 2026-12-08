@@ -85,6 +85,11 @@ public:
     
     // Device info retrieval
     static DeviceInfo getDeviceInfo(const QString& udid);
+
+    // Internal helpers (also used by DeviceInfo)
+    static DeviceMode modeFromInt(int mode);
+    static DeviceModel modelFromString(const QString& productType);
+    static QString modeToString(DeviceMode mode);
     
 signals:
     void deviceConnected(const DeviceInfo& info);
@@ -97,11 +102,6 @@ private:
     static void deviceEventCallback(const irecv_device_event_t* event, void* userData);
     static void ideviceEventCallback(const idevice_event_t* event, void* userData);
     static int progressCallback(irecv_client_t client, const irecv_event_t* event);
-    
-    // Internal helpers
-    static DeviceMode modeFromInt(int mode);
-    static DeviceModel modelFromString(const QString& productType);
-    static QString modeToString(DeviceMode mode);
     
     irecv_device_event_context_t m_deviceEventContext = nullptr;
     bool m_monitoring = false;

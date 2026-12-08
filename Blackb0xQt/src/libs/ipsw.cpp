@@ -7,6 +7,7 @@
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QDebug>
+#include <QtCore/QVariant>
 
 IPSWFetch::IPSWFetch(QObject* parent) : QObject(parent) {
     m_networkManager = new QNetworkAccessManager(this);
@@ -39,7 +40,7 @@ void IPSWFetch::downloadComponent(const QString& componentName,
                 emit downloadFinished(slot, filePath);
             });
         } else {
-            QMetaObject::invokeMethod(this, [this, slot]() {
+            QMetaObject::invokeMethod(this, [this, slot, componentName]() {
                 emit error(QString("Failed to download %1").arg(componentName));
             });
         }
@@ -57,11 +58,11 @@ void IPSWFetch::firmwareForDevice(const QString& deviceModel, const QString& bui
     }
     
     fetchJSON(url, [callback](const QJsonDocument& doc) {
-        QString firmwareURL = doc.toJson(QJsonDocument::Compact);
-        // The API returns a JSON string, need to parse it
-        QJsonDocument urlDoc = QJsonDocument::fromJson(firmwareURL.toUtf8());
-        if (urlDoc.isString()) {
-            callback(urlDoc.toString());
+        // The API returns a bare JSON string, e.g. "https://.../ipsw"
+        QVariant value = doc.toVariant();
+        QString firmwareURL = value.toString();
+        if (!firmwareURL.isEmpty()) {
+            callback(firmwareURL);
         } else {
             callback(QString());
         }
@@ -99,7 +100,7 @@ QMap<QString, QStringList> IPSWFetch::keysForDevice(const QString& device, const
 }
 
 void IPSWFetch::fetchJSON(const QString& url, std::function<void(const QJsonDocument&)> callback) {
-    QNetworkRequest request(QUrl(url));
+    QNetworkRequest request{QUrl(url)};
     QNetworkReply* reply = m_networkManager->get(request);
     
     connect(reply, &QNetworkReply::finished, this, [reply, callback]() {

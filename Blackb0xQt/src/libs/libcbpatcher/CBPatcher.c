@@ -44,7 +44,7 @@ int patch_kernel(char* infile, char* outfile, char* version) {
    
     printf("Kernel patched successfully\n");
    
-    FILE *outFile = fopen(outfile, "w");
+    FILE *outFile = fopen(outfile, "wb");
     fwrite(fileBuf, fileLen, 1, outFile);
     fflush(outFile);
     fclose(outFile);

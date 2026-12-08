@@ -5,15 +5,15 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <libxpwntool/libxpwn.h>
-#include <libxpwntool/nor_files.h>
+#include <xpwn/libxpwn.h>
+#include <xpwn/nor_files.h>
 
 #define BUFFERSIZE (1024*1024)
 
-void decrypt(char *input_path, char *ouput_path, char *ip_key, char *ip_iv, char *decrypt, char *template_path);
+int decrypt(char *input_path, char *ouput_path, char *ip_key, char *ip_iv, char *decrypt, char *template_path);
 
 
-void decrypt(char *input_path, char *ouput_path, char *ip_key, char *ip_iv, char *decrypt, char *template_path) {
+int decrypt(char *input_path, char *ouput_path, char *ip_key, char *ip_iv, char *decrypt, char *template_path) {
     
     printf("input_path %s", input_path);
   char* inData;
@@ -68,11 +68,13 @@ void decrypt(char *input_path, char *ouput_path, char *ip_key, char *ip_iv, char
     }
     if(!inFile) {
         fprintf(stderr, "error: cannot open infile\n");
+        return -1;
     }
 
     AbstractFile* outFile = createAbstractFileFromFile(fopen(ouput_path, "wb"));
     if(!outFile) {
         fprintf(stderr, "error: cannot open outfile\n");
+        return -1;
     }
 
 
@@ -114,4 +116,5 @@ void decrypt(char *input_path, char *ouput_path, char *ip_key, char *ip_iv, char
     if(iv)
         free(iv);
 
+    return 0;
 }

@@ -1,5 +1,7 @@
 #include "device_manager.h"
 #include "blackb0x.h"
+#include "checkm8.h"
+#include "libbootkit.h"
 #include <QtCore/QThread>
 #include <QtCore/QTimer>
 #include <QtCore/QDebug>
@@ -9,9 +11,14 @@
 #include <libimobiledevice/afc.h>
 #include <libimobiledevice/diagnostics_relay.h>
 #include <fcntl.h>
+#include <cstring>
+#include <cstdio>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#ifndef O_BINARY
+#define O_BINARY 0
+#endif
 
 // Static callback functions
 void DeviceManager::deviceEventCallback(const irecv_device_event_t* event, void* userData) {
@@ -133,7 +140,7 @@ void DeviceManager::stopMonitoring() {
     }
 }
 
-DeviceManager::DeviceMode DeviceManager::modeFromInt(int mode) {
+DeviceMode DeviceManager::modeFromInt(int mode) {
     switch (mode) {
         case IRECV_K_RECOVERY_MODE_1:
         case IRECV_K_RECOVERY_MODE_2:
@@ -149,7 +156,7 @@ DeviceManager::DeviceMode DeviceManager::modeFromInt(int mode) {
     }
 }
 
-DeviceManager::DeviceModel DeviceManager::modelFromString(const QString& productType) {
+DeviceModel DeviceManager::modelFromString(const QString& productType) {
     if (productType == "AppleTV2,1") return DeviceModel::AppleTV2_1;
     if (productType == "AppleTV3,1") return DeviceModel::AppleTV3_1;
     if (productType == "AppleTV3,2") return DeviceModel::AppleTV3_2;
@@ -294,7 +301,7 @@ int DeviceManager::runSHAtter(uint64_t ecid, std::function<void(int progress, co
     // Send SHAtter payload (from libbootkit)
     extern const unsigned char SHAtter_payload[];
     extern const size_t SHAtter_payload_len;
-    irecv_send_buffer(client, SHAtter_payload, SHAtter_payload_len, 0);
+    irecv_send_buffer(client, (unsigned char*)SHAtter_payload, SHAtter_payload_len, 0);
     
     updateProgress(85, "Overwriting exception vectors");
     irecv_recv_buffer(client, data_four, 0x2C000);
@@ -378,7 +385,7 @@ int DeviceManager::runCheckm8(uint64_t ecid, std::function<void(int progress, co
     // Send bug setup
     unsigned char bug_setup[0x800];
     memset(bug_setup, 'A', 0x800);
-    int sent = irecv_async_usb_control_transfer_with_cancel(client, 0x21, 1, 0, 0, bug_setup, 0x800, 100);
+    int sent = irecv_usb_control_transfer(client, 0x21, 1, 0, 0, bug_setup, 0x800, 100);
     if (sent < 0 || sent > config.overwrite_offset) {
         irecv_close(client);
         return 0;
@@ -483,7 +490,7 @@ int DeviceManager::sendiBSS_ATV32(uint64_t ecid, const QString& path) {
     irecv_client_t client = DeviceManager::getClient(ecid);
     if (!client) return -1;
     
-    int handle = open(path.toUtf8().constData(), O_RDONLY);
+    int handle = open(path.toUtf8().constData(), O_RDONLY | O_BINARY);
     if (handle < 0) return -1;
     
     size_t buffer_size = lseek(handle, 0, SEEK_END);
@@ -531,7 +538,7 @@ int DeviceManager::sendiBSS_ATV31(uint64_t ecid, const QString& path) {
     fread(buf, 1, length, iBSSfile);
     fclose(iBSSfile);
     
-    int ret = boot_client(client, buf, length);
+    int ret = dfu_boot(client, (const char*)buf, length, false);
     free(buf);
     
     irecv_close(client);

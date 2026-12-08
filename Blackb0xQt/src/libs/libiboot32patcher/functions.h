@@ -23,11 +23,6 @@
 #include <libiboot32patcher/arm32_defs.h>
 #include <libiboot32patcher/iBoot32Patcher.h>
 
-/*
-#include <include/arm32_defs.h>
-#include <include/iBoot32Patcher.h>
-*/
-
 #define ENTERING_RECOVERY_CONSOLE "Entering recovery mode, starting command prompt"
 #define KERNELCACHE_PREP_STRING "__PAGEZERO"
 
@@ -39,19 +34,26 @@ void* _memmem(const void* mem, int size, const void* pat, int size2);
 void* bl_search_down(const void* start_addr, int len);
 void* bl_search_up(const void* start_addr, int len);
 void* iboot_memmem(struct iboot_img* iboot_in, void* pat);
+void* Build_BL_Long(void* buff, uint32_t Target, uint32_t ins);
+uint32_t Resolve_BL_Long(uint32_t Offset, void* buff);
 void* find_last_LDR_rd(uintptr_t start, size_t len, const uint8_t rd);
 void* find_next_bl_insn_to(struct iboot_img* iboot_in, uint32_t addr);
+void* find_next_next_bl_insn_to(struct iboot_img* iboot_in, uint32_t addr);
 void* find_next_CMP_insn_with_value(void* start, size_t len, const uint8_t val);
 void* find_next_LDR_insn_with_value(struct iboot_img* iboot_in, uint32_t value);
 void* find_next_MOVW_insn_with_value(void* start, size_t len, const uint16_t val);
+void* find_next_MOV_insn(void* start, size_t len);
 uint32_t get_iboot_base_address(void* iboot_buf);
 uint16_t get_MOVT_W_val(struct arm32_thumb_MOVT_W* movt_w);
 uint16_t get_MOVW_val(struct arm32_thumb_MOVW* movw);
+void* find_next_MOV_insn(void* start, size_t len);
+bool is_MOV_insn(void* offset);
 int get_os_version(struct iboot_img* iboot_in);
 bool has_kernel_load(struct iboot_img* iboot_in);
 bool has_recovery_console(struct iboot_img* iboot_in);
 bool is_BW_insn(void* offset);
 bool is_LDRW_insn(void* offset);
+bool is_MOV_insn(void* offset);
 bool is_MOVW_insn(void* offset);
 bool is_IT_insn(void* offset);
 void* ldr_search_down(const void* start_addr, int len);
@@ -70,5 +72,6 @@ void* branch_search(const void* start_addr, int len, int searchup);
 void* resolve_bl32(const void* bl);
 void set_MOVT_W_insn_val(void* offset, uint8_t rd, uint16_t val);
 void set_MOVW_insn_val(void* offset, uint8_t rd, uint16_t val);
-
+void* find_next_LDR_insn_with_str(struct iboot_img* iboot_in, char* in);
+void* Build_MOV(void* buff, uint8_t rd, uint8_t rs);
 #endif

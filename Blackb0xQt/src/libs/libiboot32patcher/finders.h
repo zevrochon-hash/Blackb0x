@@ -22,16 +22,10 @@
 
 #include <libiboot32patcher/iBoot32Patcher.h>
 
-//#include <include/iBoot32Patcher.h>
-
 #define RSA_PATCH_IOS_4 "\x4F\xF0\xFF\x30\xDD\xF8\x40\x24\xDB\xF8\x00\x30\x9A\x42\x01\xD0"
-#define KASLR_PATCH_6 "\x4F\xF0\x04\x50"
-#define KASLR_PATCH_7 "\x4F\xF0\x04\x55"
-#define KASLR_PATCH_8 "\x4F\xF0\x04\x54"
-#define KASLR_PATCH_9 "\x4F\xF0\x04\x51"
+
 void* find_bl_verify_shsh(struct iboot_img* iboot_in);
 void* find_rsa_check_4(struct iboot_img* iboot_in);
-void* find_kaslr(struct iboot_img* iboot_in, int version);
 void* find_ldr_ecid(struct iboot_img* iboot_in);
 void* find_ldr_bord(struct iboot_img* iboot_in);
 void* find_ldr_prod(struct iboot_img* iboot_in);
@@ -41,7 +35,13 @@ void* find_boot_ramdisk_ldr(struct iboot_img* iboot_in);
 void* find_bl_verify_shsh_5_6_7(struct iboot_img* iboot_in);
 void* find_bl_verify_shsh_generic(struct iboot_img* iboot_in);
 void* find_bl_verify_shsh_insn(struct iboot_img* iboot_in, void* pc);
+void* find_bl_verify_shsh_insn_next(struct iboot_img* iboot_in, void* pc);
 void* find_dtre_get_value_bl_insn(struct iboot_img* iboot_in, const char* var);
 void* find_verify_shsh_top(void* ptr);
+uint32_t find_GETENV_Addr(struct iboot_img* iboot_in);
+void* find_Boot_Args_String_Location(struct iboot_img* iboot_in);
+void* find_Boot_Args_MOV(void* Search_Begin);
+void* find_ldr_xref(struct iboot_img *iboot_in);
+void* find_null_str(void* _mov_insn, int reg);
 
 #endif

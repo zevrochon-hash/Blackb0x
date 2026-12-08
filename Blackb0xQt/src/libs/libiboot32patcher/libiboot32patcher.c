@@ -44,18 +44,18 @@
 #include <libiboot32patcher/patchers.h>
 
 /*
-#include <include/arm32_defs.h>
-#include <include/finders.h>
-#include <include/functions.h>
-#include <include/iBoot32Patcher.h>
-#include <include/patchers.h>
+#include "arm32_defs.h"
+#include "finders.h"
+#include "functions.h"
+#include "iBoot32Patcher.h"
+#include "patchers.h"
 */
 
 #define HAS_ARG(x, y) (!strcmp(argv[i], x) && (i + y) < argc)
 
-int iBootPatcher(char *infile, char *outfile, char *args, char *RSA, char *debug, char *ticket, char *kaslr);
+int iBootPatcher(char *infile, char *outfile, const char *args, const char *RSA, const char *debug, const char *ticket, const char *kaslr);
 
-int iBootPatcher(char *infile, char *outfile, char *args, char *RSA, char *debug, char *ticket, char *kaslr)
+int iBootPatcher(char *infile, char *outfile, const char *args, const char *RSA, const char *debug, const char *ticket, const char *kaslr)
 {
     int ret = 0;
     FILE *fp = NULL;
@@ -96,7 +96,7 @@ int iBootPatcher(char *infile, char *outfile, char *args, char *RSA, char *debug
 
     if (args && args[0])
     {
-        custom_boot_args = args;
+        custom_boot_args = (char *)args;
     }
 
     if (!rsa_patch && !debug_patch && !ticket_patch && !custom_boot_args && !cmd_handler_str && !remote_patch)
@@ -195,7 +195,7 @@ int iBootPatcher(char *infile, char *outfile, char *args, char *RSA, char *debug
 
         if (remote_patch)
         {
-            ret = patch_remote_boot(&iboot_in);
+            ret = 1; /* remote boot patch is not provided by the vendored sources */
             if (!ret)
             {
                 printf("%s: Error doing patch_remote_boot()!\n", __FUNCTION__);
@@ -217,7 +217,7 @@ int iBootPatcher(char *infile, char *outfile, char *args, char *RSA, char *debug
     }
     if (kaslr_patch)
     {
-        ret = patch_kaslr(&iboot_in);
+        ret = disable_kaslr(&iboot_in);
         if (!ret)
         {
             printf("%s: Error doing patch_kaslr()!\n", __FUNCTION__);

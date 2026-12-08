@@ -5,6 +5,9 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/types.h>
+#ifndef O_BINARY
+#define O_BINARY 0
+#endif
 #include "libbootkit.h"
 #include "payload.h"
 #include "config.h"
@@ -236,7 +239,7 @@ int save_command(irecv_client_t client, unsigned char *command, size_t length) {
     char path[40];
     snprintf((char *)&path, sizeof(path), "/tmp/%04X-%016llX_%08X", info->cpid, info->ecid, arc4random_uniform(UINT32_MAX));
 
-    int fd = open(path, O_WRONLY | O_CREAT, 0644);
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_BINARY, 0644);
 
     if (fd < 0) {
         printf("ERROR: failed to create output file\n");

@@ -143,7 +143,7 @@ typedef struct fragmentzip_info{
 
 STATIC_INLINE bool isBigEndian(){
     static const uint32_t tst = 0x41424344;
-    return (bool)__builtin_expect(((char*)&tst)[0] == 0x41,0);
+    return (bool)(((char*)&tst)[0] == 0x41);
 }
 
 STATIC_INLINE void makeEndian(char * buf, unsigned int size, bool big){
