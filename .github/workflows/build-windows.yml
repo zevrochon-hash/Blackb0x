@@ -302,4 +302,4 @@ Qt6 Port by zevrochon-hash
         with:
           files: Blackb0xQt/Blackb0x-*-linux-x86_64.AppImage
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}# Force workflow re-registration
