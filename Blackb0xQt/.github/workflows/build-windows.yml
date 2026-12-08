@@ -184,7 +184,7 @@ Copyright (C) 2020-2024 NSSpiral
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
+the Free Foundation, either version 3 of the License, or
 (at your option) any later version.
 
 Original Blackb0x by NSSpiral (spiral)
@@ -215,91 +215,5 @@ Qt6 Port by zevrochon-hash
           prerelease: false
           tag_name: ${{ github.ref_name }}
           name: Blackb0x ${{ github.ref_name }} - Windows
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  build-linux:
-    name: Build Linux (AppImage)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            cmake ninja-build \
-            qt6-base-dev qt6-declarative-dev \
-            libusb-1.0-0-dev libssl-dev \
-            libplist-dev libusbmuxd-dev libimobiledevice-dev \
-            libirecovery-dev libzip-dev \
-            pkg-config build-essential \
-            fuse libfuse2
-
-      - name: Configure CMake
-        working-directory: ./Blackb0xQt
-        run: |
-          cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -B build
-
-      - name: Build
-        working-directory: ./Blackb0xQt
-        run: |
-          cmake --build build --parallel
-
-      - name: Create AppImage
-        working-directory: ./Blackb0xQt
-        run: |
-          # Install linuxdeploy and Qt plugin
-          wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
-          chmod +x linuxdeploy-x86_64.AppImage
-          
-          wget -q https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
-          chmod +x linuxdeploy-plugin-qt-x86_64.AppImage
-          
-          # Create AppDir
-          mkdir -p AppDir/usr/bin
-          mkdir -p AppDir/usr/share/applications
-          mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps
-          
-          cp build/src/gui/Blackb0xQt AppDir/usr/bin/
-          
-          # Create desktop file
-          cat > AppDir/usr/share/applications/blackb0x.desktop << 'EOF'
-          [Desktop Entry]
-          Name=Blackb0x
-          Comment=Apple TV 2/3 Jailbreak Tool
-          Exec=Blackb0xQt
-          Icon=blackb0x
-          Type=Application
-          Categories=Utility;
-          Terminal=false
-          EOF
-          
-          # Copy icon
-          cp resources/icons/atv-icon.png AppDir/usr/share/icons/hicolor/256x256/apps/blackb0x.png 2>/dev/null || \
-            convert -size 256x256 xc:transparent AppDir/usr/share/icons/hicolor/256x256/apps/blackb0x.png
-          
-          # Deploy
-          ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage
-          
-          mv Blackb0xQt-*.AppImage Blackb0x-${{ github.ref_name }}-linux-x86_64.AppImage
-
-      - name: Upload Linux artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Blackb0x-Linux
-          path: Blackb0xQt/Blackb0x-*-linux-x86_64.AppImage
-          retention-days: 30
-
-      - name: Create Linux Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: Blackb0xQt/Blackb0x-*-linux-x86_64.AppImage
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
