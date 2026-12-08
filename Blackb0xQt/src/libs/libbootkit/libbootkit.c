@@ -5,6 +5,10 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/types.h>
+
+#if defined(_WIN32)
+#include "windows_compat.h"
+#endif
 #ifndef O_BINARY
 #define O_BINARY 0
 #endif
@@ -36,7 +40,7 @@ const config_t *get_config(uint32_t cpid) {
 #define USB_SMALL_TIMEOUT   100
 #define USB_TIMEOUT         5000
 
-size_t min(size_t first, size_t second) {
+size_t min_size(size_t first, size_t second) {
     if (first < second)
         return first;
     else
@@ -47,7 +51,7 @@ int send_chunks(irecv_client_t client, unsigned char *command, size_t length) {
     size_t index = 0;
 
     while (index < length) {
-        size_t amount = min(length - index, MAX_PACKET_SIZE);
+        size_t amount = min_size(length - index, MAX_PACKET_SIZE);
         if (irecv_usb_control_transfer(client, 0x21, 1, 0, 0, command + index, amount, USB_TIMEOUT) != amount)
             return -1;
         index += amount;
