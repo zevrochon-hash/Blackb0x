@@ -273,5 +273,4 @@ Qt6 Port by zevrochon-hash
         with:
           files: Blackb0xQt/Blackb0x-*-linux-x86_64.AppImage
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}# Trigger workflow
-# Force workflow re-registration
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
