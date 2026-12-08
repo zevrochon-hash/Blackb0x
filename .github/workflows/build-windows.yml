@@ -1,5 +1,6 @@
 name: Build Windows Release
 
+# Trigger on tag push or manual dispatch
 on:
   push:
     tags:
