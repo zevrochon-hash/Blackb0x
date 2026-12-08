@@ -55,7 +55,6 @@ jobs:
             libusbmuxd:x64-windows `
             libimobiledevice:x64-windows `
             libirecovery:x64-windows `
-            libfragmentzip:x64-windows `
             libzip:x64-windows `
             zlib:x64-windows `
             bzip2:x64-windows `
