@@ -122,6 +122,19 @@ jobs:
           # libimobiledevice, libplist, ...). windeployqt only handles Qt itself.
           Copy-Item -Path "$env:BB_VCPKG_INSTALLED/x64-windows/bin/*.dll" -Destination dist -Force
 
+          # Bundle the MSVC C/C++ runtime so the ZIP runs on a clean Windows
+          # without requiring a separate Visual C++ redistributable install.
+          if ($env:VCToolsRedistDir) {
+            $msvcp = Get-ChildItem -Path "$env:VCToolsRedistDir" -Recurse -Filter msvcp140.dll -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if ($msvcp) {
+              Copy-Item -Path (Join-Path $msvcp.DirectoryName '*.dll') -Destination dist -Force
+              Write-Host "Bundled MSVC runtime from $($msvcp.DirectoryName)"
+            } else {
+              Write-Warning "msvcp140.dll not found under VCToolsRedistDir"
+            }
+          }
+
           # Runtime payloads expected at <app>/resources/...
           New-Item -ItemType Directory -Force -Path dist/resources | Out-Null
           Copy-Item -Path "Blackb0xQt/resources/payloads/*" -Destination dist/resources -Force
