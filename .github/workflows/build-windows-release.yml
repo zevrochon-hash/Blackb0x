@@ -215,3 +215,4 @@ Qt6 Port by zevrochon-hash
           name: Blackb0x ${{ github.ref_name }} - Windows
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+# Force re-registration
