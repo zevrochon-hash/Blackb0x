@@ -301,3 +301,4 @@ Qt6 Port by zevrochon-hash
           files: Blackb0xQt/Blackb0x-*-linux-x86_64.AppImage
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}# Fix workflow
+# Fix workflow
