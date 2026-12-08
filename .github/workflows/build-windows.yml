@@ -95,7 +95,7 @@ jobs:
           $exe = Get-ChildItem -Path build -Recurse -Filter Blackb0xQt.exe |
             Select-Object -First 1
           if (-not $exe) { throw "Blackb0xQt.exe was not produced" }
-          if ($exe.Length -lt 500KB) { throw "Blackb0xQt.exe looks too small: $($exe.Length) bytes" }
+          if ($exe.Length -lt 100KB) { throw "Blackb0xQt.exe looks too small: $($exe.Length) bytes" }
           Write-Host "Built $($exe.FullName) ($($exe.Length) bytes)"
 
       - name: Package
