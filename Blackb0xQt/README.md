@@ -221,3 +221,4 @@ GPL-3.0 - See LICENSE file for details.
 
 - Discord: [r/Jailbreak](https://discord.gg/jb)
 - Issues: [GitHub Issues](https://github.com/zevrochon-hash/Blackb0x/issues)
+# Trigger workflow
