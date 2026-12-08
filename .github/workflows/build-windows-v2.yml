@@ -11,6 +11,9 @@ on:
 permissions:
   contents: write
 
+env:
+  VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+
 jobs:
   build-windows:
     name: Build Windows (MSVC)
@@ -23,6 +26,64 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Setup MSVC
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Cache vcpkg
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.VCPKG_ROOT }}/installed
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('Blackb0xQt/vcpkg.json') }}
+          restore-keys: |
+            vcpkg-${{ runner.os }}-
+
+      - name: Setup vcpkg
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${{ env.VCPKG_ROOT }}/bootstrap-vcpkg.bat")) {
+            git clone https://github.com/microsoft/vcpkg.git "${{ env.VCPKG_ROOT }}"
+          }
+          cd "${{ env.VCPKG_ROOT }}"
+          .\bootstrap-vcpkg.bat
+          .\vcpkg.exe install `
+            qt6-base:x64-windows `
+            qt6-declarative:x64-windows `
+            libusb:x64-windows `
+            openssl3:x64-windows `
+            libplist:x64-windows `
+            libusbmuxd:x64-windows `
+            libimobiledevice:x64-windows `
+            libirecovery:x64-windows `
+            libzip:x64-windows `
+            zlib:x64-windows `
+            bzip2:x64-windows `
+            lzma:x64-windows `
+            curl:x64-windows
+
+      - name: Configure CMake
+        shell: pwsh
+        working-directory: ./Blackb0xQt
+        run: |
+          $vcpkgToolchain = "${{ env.VCPKG_ROOT }}/scripts/buildsystems/vcpkg.cmake"
+          cmake -G "Visual Studio 17 2022" `
+            -A x64 `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_TOOLCHAIN_FILE="$vcpkgToolchain" `
+            -DCMAKE_INSTALL_PREFIX=install `
+            -B build
+
+      - name: Build
+        shell: pwsh
+        working-directory: ./Blackb0xQt
+        run: |
+          cmake --build build --config Release --parallel
+
+      - name: Install
+        shell: pwsh
+        working-directory: ./Blackb0xQt
+        run: |
+          cmake --install build --config Release --prefix install
+
       - name: Test
-        run: echo "Windows runner works"
+        run: echo "Build completed successfully"
         shell: pwsh
