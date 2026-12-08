@@ -17,57 +17,29 @@ permissions:
 
 env:
   VCPKG_ROOT: ${{ github.workspace }}/vcpkg
-  QT_VERSION: 6.7.2
 
 jobs:
   build-windows:
     name: Build Windows (MSVC)
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          submodules: recursive
           fetch-depth: 0
 
       - name: Setup MSVC
         uses: microsoft/setup-msbuild@v2
 
-      - name: Install vcpkg
-        run: |
-          git clone https://github.com/microsoft/vcpkg.git "${{ env.VCPKG_ROOT }}"
-          cd "${{ env.VCPKG_ROOT }}"
-          .\bootstrap-vcpkg.bat
-          echo "${{ env.VCPKG_ROOT }}" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-
-      - name: Install dependencies via vcpkg
-        shell: pwsh
-        run: |
-          cd "${{ env.VCPKG_ROOT }}"
-          .\vcpkg.exe install `
-            qt6-base:x64-windows `
-            qt6-declarative:x64-windows `
-            libusb:x64-windows `
-            openssl3:x64-windows `
-            libplist:x64-windows `
-            libusbmuxd:x64-windows `
-            libimobiledevice:x64-windows `
-            libirecovery:x64-windows `
-            libzip:x64-windows `
-            zlib:x64-windows `
-            bzip2:x64-windows `
-            lzma:x64-windows `
-            curl:x64-windows
-
-      - name: Cache vcpkg
-        uses: actions/cache@v4
+      - name: Setup vcpkg
+        uses: lukka/run-vcpkg@v11
         with:
-          path: ${{ env.VCPKG_ROOT }}/installed
-          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
-          restore-keys: |
-            vcpkg-${{ runner.os }}-
+          vcpkgDirectory: '${{ env.VCPKG_ROOT }}'
+          vcpkgTriplet: 'x64-windows'
+          vcpkgArguments: 'qt6-base qt6-declarative libusb openssl3 libplist libusbmuxd libimobiledevice libirecovery libzip zlib bzip2 lzma curl'
+          vcpkgVersion: '2024.01.15'
 
       - name: Configure CMake
         shell: pwsh
@@ -137,7 +109,6 @@ jobs:
             "libusbmuxd-2.dll",
             "libimobiledevice-1.dll",
             "libirecovery-1.dll",
-            "libfragmentzip.dll",
             "libzip.dll",
             "zlib.dll",
             "libbz2.dll",
@@ -161,58 +132,13 @@ jobs:
           New-Item -ItemType Directory -Path "$resDir/payloads" -Force | Out-Null
           New-Item -ItemType Directory -Path "$resDir/icons" -Force | Out-Null
           
-          # Create placeholder keys if not present
-          if (-not (Test-Path "resources/keys")) {
-            @"
-# Placeholder - replace with actual firmware keys
-# Format: imageName:iv:key
-iBSS:IV_HEX:KEY_HEX
-iBEC:IV_HEX:KEY_HEX
-Kernelcache:IV_HEX:KEY_HEX
-RestoreRamdisk:IV_HEX:KEY_HEX
-"@ | Set-Content "$resDir/keys/AppleTV2,1_10B329a.keys"
-            
-            @"
-# Placeholder - replace with actual firmware keys
-iBSS:IV_HEX:KEY_HEX
-iBEC:IV_HEX:KEY_HEX
-Kernelcache:IV_HEX:KEY_HEX
-RestoreRamdisk:IV_HEX:KEY_HEX
-"@ | Set-Content "$resDir/keys/AppleTV3,1_10B329a.keys"
-            
-            @"
-# Placeholder - replace with actual firmware keys
-iBSS:IV_HEX:KEY_HEX
-iBEC:IV_HEX:KEY_HEX
-Kernelcache:IV_HEX:KEY_HEX
-RestoreRamdisk:IV_HEX:KEY_HEX
-"@ | Set-Content "$resDir/keys/AppleTV3,2_10B329a.keys"
-          } else {
+          # Copy keys
+          if (Test-Path "resources/keys") {
             Copy-Item "resources/keys/*" "$resDir/keys/" -Force
           }
           
-          # Create placeholder payloads if not present
-          if (-not (Test-Path "resources/payloads")) {
-            # Create minimal placeholder files
-            New-Item "$resDir/payloads/ssh.tar" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/RamdiskBins.tar" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/ATV-Cydia.tgz" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/Debs.tar" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/p0sixspwn.tgz" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/tihmstar-untether.tar" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/rtbuddyd.bin" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/kodi.png" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/nito.png" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/joshtv.list" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/pubkey.key" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/xbmc.list" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/blackb0x" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/com.blackb0x.postinstall.plist" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/com.openssh.sshd.plist" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/setup.sh" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/profile" -ItemType File -Force | Out-Null
-            New-Item "$resDir/payloads/fstab.atv" -ItemType File -Force | Out-Null
-          } else {
+          # Copy payloads
+          if (Test-Path "resources/payloads") {
             Copy-Item "resources/payloads/*" "$resDir/payloads/" -Force
           }
           
@@ -237,31 +163,13 @@ it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
 (at your option) any later version.
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <https://www.gnu.org/licenses/>.
-
 Original Blackb0x by NSSpiral (spiral)
 Qt6 Port by zevrochon-hash
-
-Credits:
-- nyan_satan - libbootkit
-- dora2ios - iBSS loader for AppleTV3,1
-- tihmstar - etasonATV untether
-- zzanehip - CBPatcher, iBoot32Patcher, xpwntool updates
-- axi0mX - checkm8 exploit
-- synackuk - checkm8-A5
-- p0sixninja - SHAtter exploit
 "@ | Set-Content "$releaseDir/LICENSE.txt"
           
           # Create ZIP
           Compress-Archive -Path "$releaseDir/*" -DestinationPath "Blackb0x-$version-windows-x64.zip" -Force
           
-          echo "RELEASE_DIR=$releaseDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           echo "RELEASE_ZIP=Blackb0x-$version-windows-x64.zip" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Upload artifact
@@ -270,7 +178,6 @@ Credits:
           name: Blackb0x-Windows
           path: |
             Blackb0xQt/Blackb0x-*-windows-x64.zip
-            Blackb0xQt/release/**/Blackb0x.exe
           retention-days: 30
 
       - name: Create Release
@@ -284,35 +191,6 @@ Credits:
           prerelease: false
           tag_name: ${{ github.ref_name }}
           name: Blackb0x ${{ github.ref_name }} - Windows
-          body: |
-            ## Blackb0x ${{ github.ref_name }} - Windows Release
-            
-            Apple TV 2/3 Jailbreak Tool for Windows
-            
-            ### Supported Devices
-            - **Apple TV 2** (A1378, AppleTV2,1) - tvOS 6.1.4 untethered, 7.1.2 tethered
-            - **Apple TV 3** (A1427, AppleTV3,1) - tvOS 7.2.1-7.9 untethered (requires checkm8-A5 via Arduino)
-            - **Apple TV 3** (A1469, AppleTV3,2) - tvOS 7.2.1-7.9 untethered, 6.0-6.2 tethered
-            
-            ### Installation
-            1. Download and extract `Blackb0x-${{ github.ref_name }}-windows-x64.zip`
-            2. Run `Blackb0x.exe` as Administrator
-            3. Connect Apple TV via USB + power
-            4. Put device in DFU mode (hold MENU + DOWN until LED flashes rapidly)
-            5. Click "Install Jailbreak" or "Tethered Boot"
-            
-            ### Requirements
-            - Windows 10/11 (64-bit)
-            - Visual C++ Redistributable (included)
-            - Apple TV connected via USB
-            
-            ### Notes
-            - Firmware keys are NOT included - you must add them to `resources/keys/`
-            - Payload files are NOT included - you must add them to `resources/payloads/`
-            - For Apple TV 3,1 (A1427): Requires checkm8-A5 via Arduino first
-            
-            ### Credits
-            Original Blackb0x by NSSpiral | Qt6 Port by zevrochon-hash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -325,7 +203,7 @@ Credits:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          fetch-depth: 0
 
       - name: Install dependencies
         run: |
@@ -335,7 +213,7 @@ Credits:
             qt6-base-dev qt6-declarative-dev \
             libusb-1.0-0-dev libssl-dev \
             libplist-dev libusbmuxd-dev libimobiledevice-dev \
-            libirecovery-dev libfragmentzip-dev libzip-dev \
+            libirecovery-dev libzip-dev \
             pkg-config build-essential \
             fuse libfuse2
 
