@@ -19,6 +19,7 @@
 
 #ifndef ARM_DEFS_H
 #define ARM_DEFS_H
+#pragma pack(push, 1)
 
 #define ARM32_THUMB_MOV 0
 #define ARM32_THUMB_CMP 1
@@ -108,3 +109,4 @@ struct arm32_thumb {
 } __attribute__((packed));
 
 #endif
+#pragma pack(pop)

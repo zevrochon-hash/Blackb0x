@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <abstractfile.h>
+#pragma pack(push, 1)
 
 #define IMG2_SIGNATURE 0x496D6732
 
@@ -32,3 +33,4 @@ typedef struct InfoImg2 {
 
 AbstractFile* createAbstractFileFromImg2(AbstractFile* file);
 AbstractFile* duplicateImg2File(AbstractFile* file, AbstractFile* backing);
+#pragma pack(pop)

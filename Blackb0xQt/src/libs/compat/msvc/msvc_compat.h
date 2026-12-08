@@ -15,6 +15,16 @@
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <intrin.h>
+
+/* GNU extensions used by the vendored C sources.  clang-cl understands
+   them natively, so only emulate them for the real MSVC compiler. */
+#if !defined(__clang__)
+#define __attribute__(x)
+#define __builtin_bswap32(x) _byteswap_ulong(x)
+#define __builtin_bswap16(x) _byteswap_ushort(x)
+#define __builtin_expect(expr, expected) (expr)
+#endif
 
 #ifndef strcasecmp
 #define strcasecmp _stricmp

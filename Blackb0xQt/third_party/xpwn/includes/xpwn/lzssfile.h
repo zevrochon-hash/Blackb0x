@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <abstractfile.h>
+#pragma pack(push, 1)
 
 #define COMP_SIGNATURE 0x636F6D70
 #define LZSS_SIGNATURE 0x6C7A7373
@@ -25,3 +26,4 @@ typedef struct InfoComp {
 
 AbstractFile* createAbstractFileFromComp(AbstractFile* file);
 AbstractFile* duplicateCompFile(AbstractFile* file, AbstractFile* backing);
+#pragma pack(pop)

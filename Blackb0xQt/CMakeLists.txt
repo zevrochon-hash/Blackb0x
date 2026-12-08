@@ -44,6 +44,12 @@ if(WIN32)
     endif()
 
     add_compile_definitions(WIN32 _WINDOWS WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+
+    # Clang 20 against the VS 18 (MSVC 14.5x) STL: the STL emits a hard
+    # error unless this escape hatch is defined.  The ABI is compatible.
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        add_compile_definitions(_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH)
+    endif()
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DWIN32_LEAN_AND_MEAN -DNOMINMAX")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DWIN32_LEAN_AND_MEAN -DNOMINMAX")
 

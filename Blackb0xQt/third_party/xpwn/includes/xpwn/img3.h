@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "common.h"
 #include <abstractfile.h>
+#pragma pack(push, 1)
 #include <openssl/aes.h>
 
 #define IMG3_MAGIC 0x496d6733
@@ -90,3 +91,4 @@ extern "C" {
 
 #endif
 
+#pragma pack(pop)

@@ -7,6 +7,7 @@
 //
 
 /* (xnu/security/mac_policy.h) */
+#pragma pack(push, 1)
 
 struct mac_policy_ops90
 {
@@ -3716,3 +3717,4 @@ struct mac_policy_ops8
     uint32_t mpo_iokit_check_filter_properties;
     uint32_t mpo_iokit_check_get_property;
 } __attribute__((packed));
+#pragma pack(pop)

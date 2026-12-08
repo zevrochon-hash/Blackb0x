@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <abstractfile.h>
+#pragma pack(push, 1)
 
 typedef struct IBootIMHeader {
 	char    signature[8];
@@ -45,3 +46,4 @@ extern "C" {
 
 #endif
 
+#pragma pack(pop)

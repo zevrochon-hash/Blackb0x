@@ -7,6 +7,7 @@
 
 #include <hfs/hfsplus.h>
 #include "abstractfile.h"
+#pragma pack(push, 1)
 
 #define CHECKSUM_CRC32 0x00000002
 #define CHECKSUM_MKBLOCK 0x0002
@@ -340,3 +341,4 @@ extern "C" {
 #endif
 
 #endif
+#pragma pack(pop)

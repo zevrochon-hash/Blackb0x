@@ -23,6 +23,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
+#pragma pack(push, 1)
 
 #define bswap32 __builtin_bswap32
 #define bswap16 __builtin_bswap16
@@ -71,3 +72,4 @@ const static struct iboot_interval iboot_intervals[] = {
 uint32_t get_iboot_base_address(void* iboot_buf);
 
 #endif
+#pragma pack(pop)

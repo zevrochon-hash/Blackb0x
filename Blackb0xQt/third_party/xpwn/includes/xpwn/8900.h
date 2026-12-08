@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <openssl/aes.h>
 #include <abstractfile.h>
+#pragma pack(push, 1)
 
 #ifndef INC_8900_H
 #define INC_8900_H
@@ -55,3 +56,4 @@ extern "C" {
 
 
 #endif
+#pragma pack(pop)

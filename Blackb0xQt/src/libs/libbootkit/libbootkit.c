@@ -16,6 +16,7 @@
 #include "payload.h"
 #include "config.h"
 
+#pragma pack(push, 1)
 typedef struct {
     uint32_t magic;
     uint32_t magic2;
@@ -23,6 +24,7 @@ typedef struct {
     uint32_t function;
     uint8_t padding[4];
 } usb_command_t;
+#pragma pack(pop)
 
 const config_t *get_config(uint32_t cpid) {
 
