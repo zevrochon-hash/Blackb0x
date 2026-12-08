@@ -115,7 +115,7 @@ jobs:
             Select-Object -First 1
           if (-not $windeployqt) { throw "windeployqt.exe not found in vcpkg tree" }
           & $windeployqt.FullName --release --no-translations `
-            --no-system-d3d-compiler --no-opengl-sw dist/Blackb0xQt.exe
+            --no-system-d3d-compiler --no-opengl-sw --compiler-runtime dist/Blackb0xQt.exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
 
           # Copy every runtime DLL from the vcpkg tree (libusb, curl, OpenSSL,
