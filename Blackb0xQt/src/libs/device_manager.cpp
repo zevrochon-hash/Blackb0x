@@ -1,6 +1,7 @@
 #include "device_manager.h"
 #include "blackb0x.h"
 #include "checkm8.h"
+#include "shatter.h"
 #include "libbootkit.h"
 #include <QtCore/QThread>
 #include <QtCore/QTimer>
@@ -299,8 +300,6 @@ int DeviceManager::runSHAtter(uint64_t ecid, std::function<void(int progress, co
     updateProgress(65, "Finalizing exploit");
     
     // Send SHAtter payload (from libbootkit)
-    extern const unsigned char SHAtter_payload[];
-    extern const size_t SHAtter_payload_len;
     irecv_send_buffer(client, (unsigned char*)SHAtter_payload, SHAtter_payload_len, 0);
     
     updateProgress(85, "Overwriting exception vectors");
