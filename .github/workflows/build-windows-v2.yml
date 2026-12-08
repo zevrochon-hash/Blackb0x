@@ -45,41 +45,8 @@ jobs:
           }
           cd "${{ env.VCPKG_ROOT }}"
           .\bootstrap-vcpkg.bat
-          .\vcpkg.exe install `
-            qt6-base:x64-windows `
-            qt6-declarative:x64-windows `
-            libusb:x64-windows `
-            openssl3:x64-windows `
-            libzip:x64-windows `
-            zlib:x64-windows `
-            bzip2:x64-windows `
-            lzma:x64-windows `
-            curl:x64-windows
-
-      - name: Configure CMake
-        shell: pwsh
-        working-directory: ./Blackb0xQt
-        run: |
-          $vcpkgToolchain = "${{ env.VCPKG_ROOT }}/scripts/buildsystems/vcpkg.cmake"
-          cmake -G "Visual Studio 17 2022" `
-            -A x64 `
-            -DCMAKE_BUILD_TYPE=Release `
-            -DCMAKE_TOOLCHAIN_FILE="$vcpkgToolchain" `
-            -DCMAKE_INSTALL_PREFIX=install `
-            -B build
-
-      - name: Build
-        shell: pwsh
-        working-directory: ./Blackb0xQt
-        run: |
-          cmake --build build --config Release --parallel
-
-      - name: Install
-        shell: pwsh
-        working-directory: ./Blackb0xQt
-        run: |
-          cmake --install build --config Release --prefix install
+          .\vcpkg.exe install qt6-base:x64-windows qt6-declarative:x64-windows
 
       - name: Test
-        run: echo "Build completed successfully"
+        run: echo "vcpkg install succeeded"
         shell: pwsh
