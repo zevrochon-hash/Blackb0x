@@ -12,7 +12,9 @@ permissions:
   contents: write
 
 env:
-  BB_VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+  BB_VCPKG_REPO: ${{ github.workspace }}/vcpkg-repo
+  BB_VCPKG_INSTALLED: ${{ github.workspace }}/vcpkg/installed
+  BB_VCPKG_DOWNLOADS: ${{ github.workspace }}/vcpkg/downloads
   VCPKG_BASELINE: c424a39c3297a88fd83c6c797fcc3be932afed2a
 
 jobs:
@@ -25,13 +27,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Restore vcpkg downloads and installed tree
+      - name: Restore vcpkg installed tree and downloads
         id: vcpkg-cache
         uses: actions/cache/restore@v4
         with:
           path: |
-            ${{ env.BB_VCPKG_ROOT }}/installed
-            ${{ env.BB_VCPKG_ROOT }}/downloads
+            ${{ env.BB_VCPKG_INSTALLED }}
+            ${{ env.BB_VCPKG_DOWNLOADS }}
           key: vcpkg-${{ runner.os }}-${{ hashFiles('Blackb0xQt/vcpkg.json') }}
           restore-keys: |
             vcpkg-${{ runner.os }}-
@@ -39,28 +41,29 @@ jobs:
       - name: Setup vcpkg
         shell: pwsh
         run: |
-          if (-not (Test-Path "$env:BB_VCPKG_ROOT/.git")) {
-            git clone https://github.com/microsoft/vcpkg.git "$env:BB_VCPKG_ROOT"
+          if (-not (Test-Path "$env:BB_VCPKG_REPO/.git")) {
+            git clone https://github.com/microsoft/vcpkg.git "$env:BB_VCPKG_REPO"
           }
-          git -C "$env:BB_VCPKG_ROOT" fetch --all --tags
-          git -C "$env:BB_VCPKG_ROOT" checkout --force $env:VCPKG_BASELINE
-          & "$env:BB_VCPKG_ROOT/bootstrap-vcpkg.bat" -disableMetrics
+          git -C "$env:BB_VCPKG_REPO" fetch --all --tags
+          git -C "$env:BB_VCPKG_REPO" checkout --force $env:VCPKG_BASELINE
+          & "$env:BB_VCPKG_REPO/bootstrap-vcpkg.bat" -disableMetrics
 
       - name: Install dependencies (vcpkg manifest)
         shell: pwsh
         run: |
-          & "$env:BB_VCPKG_ROOT/vcpkg.exe" install `
+          $env:VCPKG_DOWNLOADS = $env:BB_VCPKG_DOWNLOADS
+          & "$env:BB_VCPKG_REPO/vcpkg.exe" install `
             --triplet x64-windows `
             --x-manifest-root=Blackb0xQt `
-            --x-install-root="$env:BB_VCPKG_ROOT/installed"
+            --x-install-root="$env:BB_VCPKG_INSTALLED"
 
       - name: Save vcpkg cache
         if: always() && steps.vcpkg-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
-            ${{ env.BB_VCPKG_ROOT }}/installed
-            ${{ env.BB_VCPKG_ROOT }}/downloads
+            ${{ env.BB_VCPKG_INSTALLED }}
+            ${{ env.BB_VCPKG_DOWNLOADS }}
           key: vcpkg-${{ runner.os }}-${{ hashFiles('Blackb0xQt/vcpkg.json') }}
 
       - name: Setup MSVC environment
@@ -71,16 +74,16 @@ jobs:
       - name: Configure (CMake + Ninja + clang-cl)
         shell: pwsh
         run: |
-          $env:VCPKG_ROOT = $env:BB_VCPKG_ROOT
+          $env:VCPKG_ROOT = $env:BB_VCPKG_REPO
           cmake -S Blackb0xQt -B build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
             -DCMAKE_C_COMPILER=clang-cl `
             -DCMAKE_CXX_COMPILER=clang-cl `
-            -DCMAKE_TOOLCHAIN_FILE="$env:BB_VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DCMAKE_TOOLCHAIN_FILE="$env:BB_VCPKG_REPO/scripts/buildsystems/vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=x64-windows `
             -DVCPKG_MANIFEST_MODE=OFF `
-            -DVCPKG_INSTALLED_DIR="$env:BB_VCPKG_ROOT/installed" `
-            -DCMAKE_PREFIX_PATH="$env:BB_VCPKG_ROOT/installed/x64-windows"
+            -DVCPKG_INSTALLED_DIR="$env:BB_VCPKG_INSTALLED" `
+            -DCMAKE_PREFIX_PATH="$env:BB_VCPKG_INSTALLED/x64-windows"
 
       - name: Build
         shell: pwsh
@@ -107,8 +110,8 @@ jobs:
           Copy-Item $exe.FullName dist/Blackb0xQt.exe
 
           # Deploy Qt runtime (plugins, DLLs)
-          $env:PATH = "$env:BB_VCPKG_ROOT/installed/x64-windows/bin;" + $env:PATH
-          $windeployqt = Get-ChildItem -Path "$env:BB_VCPKG_ROOT/installed/x64-windows" -Recurse -Filter windeployqt.exe |
+          $env:PATH = "$env:BB_VCPKG_INSTALLED/x64-windows/bin;" + $env:PATH
+          $windeployqt = Get-ChildItem -Path "$env:BB_VCPKG_INSTALLED/x64-windows" -Recurse -Filter windeployqt.exe |
             Select-Object -First 1
           if (-not $windeployqt) { throw "windeployqt.exe not found in vcpkg tree" }
           & $windeployqt.FullName --release --no-translations `
@@ -117,7 +120,7 @@ jobs:
 
           # Copy every runtime DLL from the vcpkg tree (libusb, curl, OpenSSL,
           # libimobiledevice, libplist, ...). windeployqt only handles Qt itself.
-          Copy-Item -Path "$env:BB_VCPKG_ROOT/installed/x64-windows/bin/*.dll" -Destination dist -Force
+          Copy-Item -Path "$env:BB_VCPKG_INSTALLED/x64-windows/bin/*.dll" -Destination dist -Force
 
           # Runtime payloads expected at <app>/resources/...
           New-Item -ItemType Directory -Force -Path dist/resources | Out-Null
