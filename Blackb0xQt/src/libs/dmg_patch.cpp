@@ -52,6 +52,14 @@ FILE* openWrite(const std::string& path) {
 #endif
 }
 
+void deleteFile(const std::string& path) {
+#ifdef _WIN32
+    _wremove(utf8ToWide(path).c_str());
+#else
+    std::remove(path.c_str());
+#endif
+}
+
 FILE* openReadWrite(const std::string& path) {
 #ifdef _WIN32
     return openFile(path, L"rb+");
@@ -317,7 +325,7 @@ bool build(const std::string& inputDmg,
         long rawSize = ftell(probe);
         fclose(probe);
         if (rawSize <= 0) {
-            remove(rawPath.c_str());
+            deleteFile(rawPath);
             if (error) *error = "ramdisk does not contain an HFS+ partition";
             return false;
         }
@@ -329,7 +337,7 @@ bool build(const std::string& inputDmg,
     // 2. Open the HFS+ volume for writing.
     FILE* rw = openReadWrite(rawPath);
     if (!rw) {
-        remove(rawPath.c_str());
+        deleteFile(rawPath);
         if (error) *error = "cannot open raw ramdisk for writing";
         return false;
     }
@@ -337,7 +345,7 @@ bool build(const std::string& inputDmg,
     Volume* volume = openVolume(io);
     if (!volume) {
         CLOSE(io);
-        remove(rawPath.c_str());
+        deleteFile(rawPath);
         if (error) *error = "cannot open HFS+ volume inside ramdisk";
         return false;
     }
@@ -407,7 +415,7 @@ bool build(const std::string& inputDmg,
     CLOSE(io);
 
     if (!ok) {
-        remove(rawPath.c_str());
+        deleteFile(rawPath);
         if (error) *error = failure.empty() ? "ramdisk patching failed" : failure;
         return false;
     }
@@ -415,7 +423,7 @@ bool build(const std::string& inputDmg,
     // 6. Wrap the modified HFS+ image back into a UDIF (DMG).
     FILE* rawRead = openRead(rawPath);
     if (!rawRead) {
-        remove(rawPath.c_str());
+        deleteFile(rawPath);
         if (error) *error = "cannot reopen raw ramdisk for packaging";
         return false;
     }
@@ -424,7 +432,7 @@ bool build(const std::string& inputDmg,
     FILE* dmgOut = openWrite(outputDmg);
     if (!dmgOut) {
         rawIn->close(rawIn);
-        remove(rawPath.c_str());
+        deleteFile(rawPath);
         if (error) *error = "cannot create " + outputDmg;
         return false;
     }
@@ -433,10 +441,10 @@ bool build(const std::string& inputDmg,
     // buildDmg() closes both AbstractFile objects and the volume it opens.
     bool built = buildDmg(rawIn, dmgAbstract, 512) == TRUE;
 
-    remove(rawPath.c_str());
+    deleteFile(rawPath);
 
     if (!built) {
-        remove(outputDmg.c_str());
+        deleteFile(outputDmg);
         if (error) *error = "failed to create patched DMG";
         return false;
     }
