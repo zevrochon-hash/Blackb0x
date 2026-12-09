@@ -1,6 +1,8 @@
 #include <string.h>
 #include <unistd.h>
+#ifndef _WIN32
 #include <dirent.h>
+#endif
 #include <time.h>
 #include <sys/types.h>
 #include "common.h"
@@ -287,6 +289,11 @@ void removeAllInFolder(HFSCatalogNodeID folderID, Volume* volume, const char* pa
 }
 
 
+/* addAllInFolder/extractAllInFolder/addall_hfs walk the host filesystem with
+   POSIX opendir/readdir/chdir.  Blackb0x never uses them (it writes payloads
+   straight into the volume), so they are omitted on Windows where <dirent.h>
+   does not exist. */
+#ifndef _WIN32
 void addAllInFolder(HFSCatalogNodeID folderID, Volume* volume, const char* parentName) {
 	CatalogRecordList* list;
 	CatalogRecordList* theList;
@@ -490,6 +497,7 @@ void addall_hfs(Volume* volume, const char* dirToMerge, const char* dest) {
 	free(record);
 	
 }
+#endif /* !_WIN32 */
 
 int copyAcrossVolumes(Volume* volume1, Volume* volume2, char* path1, char* path2) {
 	void* buffer;

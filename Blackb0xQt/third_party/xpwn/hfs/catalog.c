@@ -1110,9 +1110,12 @@ int chmodFile(const char* pathName, int mode, Volume* volume) {
   }
   
   if(record->recordType == kHFSPlusFolderRecord) {
-    ((HFSPlusCatalogFolder*)record)->permissions.fileMode = (((HFSPlusCatalogFolder*)record)->permissions.fileMode & 0770000) | mode;
+    /* 0170000 is the POSIX file-type mask.  The original code used 0770000,
+       which dropped S_IFLNK/S_IFREG and turned every chmod'ed symlink into
+       a regular (or bogus device) file. */
+    ((HFSPlusCatalogFolder*)record)->permissions.fileMode = (((HFSPlusCatalogFolder*)record)->permissions.fileMode & 0170000) | mode;
   } else if(record->recordType == kHFSPlusFileRecord) {
-    ((HFSPlusCatalogFile*)record)->permissions.fileMode = (((HFSPlusCatalogFolder*)record)->permissions.fileMode & 0770000) | mode;
+    ((HFSPlusCatalogFile*)record)->permissions.fileMode = (((HFSPlusCatalogFolder*)record)->permissions.fileMode & 0170000) | mode;
   } else {
     return FALSE;
   }

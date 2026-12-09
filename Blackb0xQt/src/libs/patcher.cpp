@@ -1,17 +1,19 @@
 #include "patcher.h"
 #include "ipsw.h"
 #include "ipsw_downloader.h"
+#include "dmg_patch.h"
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 #include <QtCore/QStandardPaths>
-#include <QtCore/QProcess>
 #include <QtCore/QDebug>
 #include <QtCore/QThread>
 #include <QtCore/QCoreApplication>
 #include <libiboot32patcher.h>
 #include <CBPatcher.h>
 #include <xpwntool.h>
+#include <string>
+#include <vector>
 
 Patcher::Patcher(QObject* parent) : QObject(parent) {
     m_ipswDownloader = std::make_unique<IPSWDownloader>();
@@ -336,113 +338,63 @@ int Patcher::patchRamdisk(const QString& path, bool ssh) {
         return -1;
     }
     
-    // Mount and modify ramdisk
-    QString mountPoint = "/tmp/blackb0x_ramdisk/";
-    QString ramdiskPath = decryptedDMG;
-    
-    // For older Apple TV OS, recreate ramdisk
-    if (path.contains("AppleTV2,1_4.")) {
-        runCommand("/usr/bin/hdiutil", {"attach", "-mountpoint", mountPoint, ramdiskPath});
-        runCommand("/usr/bin/hdiutil", {"create", "/tmp/Ramdisk.dmg", "-volname", "Ramdisk", 
-                                        "-srcfolder", mountPoint, "-format", "UDRW", "-layout", "NONE"});
-        runCommand("/usr/bin/hdiutil", {"detach", mountPoint});
-        QFile::remove(ramdiskPath);
-        QFile::rename("/tmp/Ramdisk.dmg", ramdiskPath);
-    }
-    
-    // Resize ramdisk
-    QString rdSize = ssh ? "40MB" : "60MB";
+    // Modify the decrypted ramdisk without any external tools.  The old
+    // implementation shelled out to macOS hdiutil/tar; dmg_patch.cpp unpacks
+    // the DMG, extracts the payload tarballs directly into its HFS+ volume,
+    // copies the loose bundle files and rebuilds the DMG, so the same code
+    // works on Windows and Linux.
     emit patchingProgress("Ramdisk", 15);
-    if (!runCommand("/usr/bin/hdiutil", {"resize", "-size", rdSize, ramdiskPath})) {
-        emit errorOccurred("Failed to resize ramdisk");
-        return -1;
-    }
-    
-    // Mount
-    emit patchingProgress("Ramdisk", 20);
-    if (!runCommand("/usr/bin/hdiutil", {"attach", "-mountpoint", mountPoint, ramdiskPath})) {
-        emit errorOccurred("Failed to mount ramdisk");
-        return -1;
-    }
-    
-    // Extract SSH
-    QString sshPath = QCoreApplication::applicationDirPath() + "/resources/ssh.tar";
-    emit patchingProgress("Ramdisk", 30);
-    if (!runCommand("/usr/bin/tar", {"-xvf", sshPath, "-C", mountPoint})) {
-        emit errorOccurred("Failed to extract SSH");
-        return -1;
-    }
-    
-    // Extract RamdiskBins
-    QString binsPath = QCoreApplication::applicationDirPath() + "/resources/RamdiskBins.tar";
-    emit patchingProgress("Ramdisk", 40);
-    if (!runCommand("/usr/bin/tar", {"-xvf", binsPath, "-C", mountPoint})) {
-        emit errorOccurred("Failed to extract RamdiskBins");
-        return -1;
-    }
-    
+
+    const QString resourcesDir =
+        QCoreApplication::applicationDirPath() + "/resources";
+    const QString rebuiltDMG = QFileInfo(decryptedDMG).absolutePath() + "/" +
+                               QFileInfo(decryptedDMG).baseName() +
+                               "-rebuilt.dmg";
+
+    std::vector<RamdiskPatcher::BundleFile> bundleFiles;
     if (!ssh) {
-        // Add Cydia
-        emit patchingProgress("Ramdisk", 50);
-        QString cydiaPath = QCoreApplication::applicationDirPath() + "/resources/ATV-Cydia.tgz";
-        QDir().mkpath(mountPoint + "files/cydia/");
-        if (!runCommand("/usr/bin/tar", {"-xpzf", cydiaPath, "-C", mountPoint + "files/cydia/"})) {
-            emit errorOccurred("Failed to extract Cydia");
-            return -1;
-        }
-        
-        // Add compatibility debs
-        QString debsPath = QCoreApplication::applicationDirPath() + "/resources/Debs.tar";
-        if (!runCommand("/usr/bin/tar", {"-xvf", debsPath, "-C", mountPoint + "files/"})) {
-            emit errorOccurred("Failed to extract debs");
-            return -1;
-        }
-        
-        // Add p0sixspwn untether
-        QString p0sixPath = QCoreApplication::applicationDirPath() + "/resources/p0sixspwn.tgz";
-        QDir().mkpath(mountPoint + "files/p0sixspwn/");
-        if (!runCommand("/usr/bin/tar", {"-xpzf", p0sixPath, "-C", mountPoint + "files/p0sixspwn/"})) {
-            emit errorOccurred("Failed to extract p0sixspwn");
-            return -1;
-        }
-        
-        // Add etasonATV untether
-        QString etasonPath = QCoreApplication::applicationDirPath() + "/resources/tihmstar-untether.tar";
-        QDir().mkpath(mountPoint + "files/etasonATV/");
-        if (!runCommand("/usr/bin/tar", {"-xpvf", etasonPath, "-C", mountPoint + "files/etasonATV/"})) {
-            emit errorOccurred("Failed to extract etasonATV untether");
-            return -1;
-        }
-        
-        // Move files from bundle
-        emit patchingProgress("Ramdisk", 70);
-        moveFileFromBundle("rtbuddyd", "bin");
-        moveFileFromBundle("kodi", "png");
-        moveFileFromBundle("nito", "png");
-        moveFileFromBundle("joshtv", "list");
-        moveFileFromBundle("pubkey", "key");
-        moveFileFromBundle("xbmc", "list");
-        moveFileFromBundle("", "blackb0x");
-        moveFileFromBundle("com.blackb0x.postinstall", "plist");
-        moveFileFromBundle("com.openssh.sshd", "plist");
-        moveFileFromBundle("setup", "sh");
-        moveFileFromBundle("profile", "");
-        moveFileFromBundle("fstab", "atv");
+        auto addBundleFile = [&](const QString& fileName,
+                                 const QString& fileType) {
+            QString relative =
+                fileType.isEmpty() ? fileName : fileName + "." + fileType;
+            QString source = resourcesDir + "/" + relative;
+            // The post-install marker is shipped as "blackb0x" but has to
+            // appear in the volume as ".blackb0x".
+            if (fileName.isEmpty() && fileType == "blackb0x") {
+                relative = ".blackb0x";
+                source = resourcesDir + "/blackb0x";
+            }
+            bundleFiles.push_back(
+                {relative.toStdString(), source.toStdString()});
+        };
+
+        addBundleFile("rtbuddyd", "bin");
+        addBundleFile("kodi", "png");
+        addBundleFile("nito", "png");
+        addBundleFile("joshtv", "list");
+        addBundleFile("pubkey", "key");
+        addBundleFile("xbmc", "list");
+        addBundleFile("", "blackb0x");
+        addBundleFile("com.blackb0x.postinstall", "plist");
+        addBundleFile("com.openssh.sshd", "plist");
+        addBundleFile("setup", "sh");
+        addBundleFile("profile", "");
+        addBundleFile("fstab", "atv");
     }
-    
-    // Copy ssh.tar to ramdisk for post-install
-    QFile::copy(sshPath, mountPoint + "ssh.tar");
-    
-    // Detach
-    emit patchingProgress("Ramdisk", 85);
-    if (!runCommand("/usr/bin/hdiutil", {"detach", mountPoint})) {
-        emit errorOccurred("Failed to detach ramdisk");
+
+    std::string nativeError;
+    if (!RamdiskPatcher::build(decryptedDMG.toStdString(),
+                               rebuiltDMG.toStdString(),
+                               resourcesDir.toStdString(), ssh,
+                               bundleFiles, &nativeError)) {
+        QFile::remove(rebuiltDMG);
+        emit errorOccurred(QString::fromStdString(nativeError));
         return -1;
     }
     
-    // Re-encrypt
+    // Re-encrypt the rebuilt ramdisk
     emit patchingProgress("Ramdisk", 90);
-    char* decrypted_c2 = strdup(decryptedDMG.toUtf8().constData());
+    char* decrypted_c2 = strdup(rebuiltDMG.toUtf8().constData());
     char* patched_c2 = strdup(patchedDMG.toUtf8().constData());
     char* key_c2 = strdup(key("RestoreRamdisk").toUtf8().constData());
     char* iv_c2 = strdup(iv("RestoreRamdisk").toUtf8().constData());
@@ -457,6 +409,7 @@ int Patcher::patchRamdisk(const QString& path, bool ssh) {
     
     // Cleanup
     QFile::remove(decryptedDMG);
+    QFile::remove(rebuiltDMG);
     
     m_outputPaths[4] = patchedDMG;
     m_ramdiskReady = true;
@@ -535,40 +488,6 @@ QString Patcher::key(const QString& imageName) {
         return m_keys[imageName][1];
     }
     return QString();
-}
-
-void Patcher::moveFileFromBundle(const QString& fileName, const QString& fileType) {
-    QString srcPath;
-    if (fileType.isEmpty()) {
-        srcPath = QCoreApplication::applicationDirPath() + "/resources/" + fileName;
-    } else {
-        srcPath = QCoreApplication::applicationDirPath() + "/resources/" + fileName + "." + fileType;
-    }
-    
-    QString destPath = "/tmp/blackb0x_ramdisk/files/";
-    if (fileType.isEmpty()) {
-        destPath += fileName;
-    } else {
-        destPath += fileName + "." + fileType;
-    }
-    
-    QFile::copy(srcPath, destPath);
-}
-
-int Patcher::runCommand(const QString& cmd, const QStringList& args) {
-    QProcess process;
-    process.start(cmd, args);
-    if (!process.waitForFinished(300000)) {  // 5 minute timeout
-        qDebug() << "Command timed out:" << cmd << args;
-        return 0;
-    }
-    
-    int ret = process.exitCode();
-    qDebug() << "Command:" << cmd << args << "exit code:" << ret;
-    if (ret != 0) {
-        qDebug() << "stderr:" << process.readAllStandardError();
-    }
-    return ret == 0;
 }
 
 void Patcher::checkPatchingComplete() {

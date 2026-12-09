@@ -18,6 +18,29 @@ add_library(xpwn_full STATIC
     ipsw-patch/lzssfile.c
     ipsw-patch/nor_files.c
     ipsw-patch/plist.c
+
+    # UDIF (DMG) reader/writer and HFS+ read/write support.  These are used
+    # by the native ramdisk builder (replacing macOS hdiutil/tar).
+    dmg/checksum.c
+    dmg/dmgfile.c
+    dmg/dmglib.c
+    dmg/filevault.c
+    dmg/io.c
+    dmg/partition.c
+    dmg/resources.c
+    dmg/udif.c
+
+    hfs/btree.c
+    hfs/catalog.c
+    hfs/extents.c
+    hfs/fastunicodecompare.c
+    hfs/flatfile.c
+    hfs/hfscompress.c
+    hfs/hfslib.c
+    hfs/rawfile.c
+    hfs/utility.c
+    hfs/volume.c
+    hfs/xattr.c
 )
 
 if(WIN32)

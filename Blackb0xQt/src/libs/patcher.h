@@ -63,10 +63,6 @@ private:
     QString iv(const QString& imageName);
     QString key(const QString& imageName);
     
-    // Move files from bundle/resources to ramdisk
-    void moveFileFromBundle(const QString& fileName, const QString& fileType);
-    int runCommand(const QString& cmd, const QStringList& args);
-    
     // Check if all components are ready
     void checkPatchingComplete();
     

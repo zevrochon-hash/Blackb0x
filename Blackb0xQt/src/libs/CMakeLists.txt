@@ -121,6 +121,8 @@ target_link_libraries(libxpwntool PUBLIC xpwn_full)
 add_library(blackb0x_patcher STATIC
     patcher.cpp
     patcher.h
+    dmg_patch.cpp
+    dmg_patch.h
     ipsw.cpp
     ipsw.h
     ipsw_downloader.cpp
