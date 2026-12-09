@@ -1,2 +1,19 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Runtime payloads are copied verbatim into the Apple TV restore ramdisk.
+# The Windows checkout defaults to CRLF, which breaks sh scripts, fstab and
+# apt source lists on device, so force LF for these files.
+Blackb0xQt/resources/payloads/*.sh    text eol=lf
+Blackb0xQt/resources/payloads/*.plist text eol=lf
+Blackb0xQt/resources/payloads/*.list  text eol=lf
+Blackb0xQt/resources/payloads/*.key   text eol=lf
+Blackb0xQt/resources/payloads/*.atv   text eol=lf
+Blackb0xQt/resources/payloads/profile text eol=lf
+
+Blackb0x/Files/*.sh    text eol=lf
+Blackb0x/Files/*.plist text eol=lf
+Blackb0x/Files/*.list  text eol=lf
+Blackb0x/Files/*.key   text eol=lf
+Blackb0x/Files/*.atv   text eol=lf
+Blackb0x/Files/profile text eol=lf
